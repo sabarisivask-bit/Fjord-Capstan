@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Fjord Hauler — Master the frozen channels in a refined 2D Arctic towing adventure." />
+  <meta name="theme-color" content="#071827" />
+  <title>FJORD HAULER — Master the Frozen Channels</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/fjord-hauler-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell" data-state="MENU">
+    <!-- Full-viewport responsive HTML5 Canvas scene -->
+    <canvas id="game-canvas" class="game-canvas" aria-label="Fjord Hauler Arctic Canvas Scene"></canvas>
+
+    <!-- Subtle atmospheric vignette to keep UI crisp over sky & ice highlights -->
+    <div class="scene-vignette" aria-hidden="true"></div>
+
+    <!-- Top Utility Bar (always accessible sound toggle & quick state badge) -->
+    <header class="top-utility-bar">
+      <div class="brand-chip" aria-hidden="true">
+        <img src="assets/images/fjord-hauler-emblem.svg" alt="" class="brand-chip-icon" width="22" height="22" />
+        <span class="brand-chip-text">FJORD HAULER</span>
+      </div>
+
+      <div class="utility-actions">
+        <button
+          id="btn-sound-top"
+          type="button"
+          class="icon-pill-btn"
+          data-action="toggle-sound"
+          aria-pressed="true"
+          aria-label="Toggle sound"
+          title="Toggle Sound"
+        >
+          <span class="sound-icon" aria-hidden="true"></span>
+          <span class="sound-label">Sound: On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         STATE: MENU
+         ========================================================= -->
+    <main id="view-menu" class="ui-screen ui-screen--active" data-screen="MENU" aria-label="Main Menu">
+      <section class="menu-panel glass-panel" aria-labelledby="menu-title">
+        <div class="menu-header">
+          <div class="emblem-badge" aria-hidden="true">
+            <img src="assets/images/fjord-hauler-emblem.svg" alt="" width="44" height="44" />
+          </div>
+          <p class="eyebrow-tag">ARCTIC MARITIME EXPEDITION</p>
+          <h1 id="menu-title" class="game-title">FJORD HAULER</h1>
+          <p class="game-subtitle">MASTER THE FROZEN CHANNELS</p>
+        </div>
+
+        <nav class="menu-actions" aria-label="Primary Game Navigation">
+          <button id="btn-play" type="button" class="btn btn-primary btn-lg" data-action="play">
+            <span class="btn-label">Play Game</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <button
+            id="btn-level-select"
+            type="button"
+            class="btn btn-secondary btn-locked"
+            data-action="level-select"
+            aria-describedby="level-select-lock-hint"
+          >
+            <span class="btn-label-group">
+              <svg class="lock-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.6" />
+                <path d="M7 9V6.5C7 4.84315 8.34315 3.5 10 3.5C11.6569 3.5 13 4.84315 13 6.5V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              </svg>
+              <span class="btn-label">Level Selection</span>
+            </span>
+            <span id="level-select-badge" class="status-pill status-pill--locked">Locked</span>
+          </button>
+          <span id="level-select-lock-hint" class="sr-only">
+            Complete Channel 01 to unlock Level Selection.
+          </span>
+
+          <div class="menu-secondary-row">
+            <button id="btn-how-to-play" type="button" class="btn btn-ghost" data-action="how-to-play">
+              How to Play
+            </button>
+            <button id="btn-settings" type="button" class="btn btn-ghost" data-action="settings">
+              Settings
+            </button>
+          </div>
+
+          <button
+            id="btn-sound-menu"
+            type="button"
+            class="btn btn-subtle-toggle"
+            data-action="toggle-sound"
+            aria-pressed="true"
+          >
+            <span class="sound-icon" aria-hidden="true"></span>
+            <span class="sound-label">Audio Enabled</span>
+          </button>
+        </nav>
+
+        <footer class="menu-footer">
+          <span class="footer-meta">5 Arctic Channels</span>
+          <span class="footer-dot" aria-hidden="true">•</span>
+          <span class="footer-meta">Phase 01 Foundation</span>
+        </footer>
+      </section>
+    </main>
+
+    <!-- =========================================================
+         STATE: LEVEL_SELECT
+         ========================================================= -->
+    <section id="view-level-select" class="ui-screen" data-screen="LEVEL_SELECT" aria-label="Level Selection" hidden>
+      <div class="wide-panel glass-panel">
+        <div class="panel-header-row">
+          <div>
+            <p class="eyebrow-tag">EXPEDITION CHARTS</p>
+            <h2 class="panel-title">Select Fjord Channel</h2>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="back-menu">
+            ← Main Menu
+          </button>
+        </div>
+
+        <div id="level-cards-grid" class="level-grid" role="list">
+          <!-- Populated dynamically from config.js levels -->
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE: READY (Pre-launch Channel Briefing)
+         ========================================================= -->
+    <section id="view-ready" class="ui-screen" data-screen="READY" aria-label="Channel Briefing" hidden>
+      <div class="briefing-panel glass-panel">
+        <p class="eyebrow-tag" id="ready-channel-code">CH-01</p>
+        <h2 class="panel-title" id="ready-channel-name">Skagerrak Inlet</h2>
+        <p class="panel-subtitle" id="ready-channel-desc">Calm glacial waters and wide fairway markers</p>
+
+        <div class="briefing-stats">
+          <div class="stat-tile">
+            <span class="stat-label">Difficulty</span>
+            <strong class="stat-value" id="ready-difficulty">Cadet</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Time Limit</span>
+            <strong class="stat-value" id="ready-time">02:00</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Cargo Barges</span>
+            <strong class="stat-value" id="ready-barges">1</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Target Score</span>
+            <strong class="stat-value" id="ready-target">1,200</strong>
+          </div>
+        </div>
+
+        <div class="phase-notice">
+          <span class="notice-dot" aria-hidden="true"></span>
+          <span>Foundation preview active — full towing &amp; physics arrive in upcoming phases.</span>
+        </div>
+
+        <div class="panel-actions-row">
+          <button type="button" class="btn btn-ghost" data-action="back-menu">Back to Menu</button>
+          <button id="btn-launch-channel" type="button" class="btn btn-primary" data-action="start-playing">
+            <span>Enter Channel</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE: PLAYING (Minimal HUD + Phase 01 Preview Controls)
+         ========================================================= -->
+    <section id="view-playing" class="ui-hud" data-screen="PLAYING" aria-label="Gameplay HUD" hidden>
+      <div class="hud-top-row">
+        <div class="hud-cluster glass-chip">
+          <span class="hud-label">CHANNEL</span>
+          <strong class="hud-value" id="hud-channel">CH-01 · Skagerrak Inlet</strong>
+        </div>
+
+        <div class="hud-cluster glass-chip hud-cluster--center">
+          <div class="hud-metric">
+            <span class="hud-label">TIME</span>
+            <strong class="hud-value tabular-nums" id="hud-timer">02:00</strong>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric">
+            <span class="hud-label">SCORE</span>
+            <strong class="hud-value tabular-nums" id="hud-score">0000</strong>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-pause" type="button" class="btn btn-secondary btn-sm" data-action="pause">
+            Pause
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-bottom-bar">
+        <div class="foundation-pill glass-chip">
+          <span class="notice-dot" aria-hidden="true"></span>
+          <span>Phase 01 Canvas Preview · Press <kbd>Esc</kbd> or <kbd>P</kbd> to Pause</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE: PAUSED
+         ========================================================= -->
+    <section id="view-paused" class="ui-screen ui-screen--overlay" data-screen="PAUSED" aria-label="Game Paused" hidden>
+      <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <p class="eyebrow-tag">HOLDING STATION</p>
+        <h2 id="pause-title" class="panel-title">Channel Paused</h2>
+        <p class="panel-subtitle">Engines idling in the frozen strait.</p>
+
+        <div class="modal-stack">
+          <button type="button" class="btn btn-primary" data-action="resume">Resume Channel</button>
+          <button type="button" class="btn btn-secondary" data-action="restart">Restart Briefing</button>
+          <button type="button" class="btn btn-ghost" data-action="settings">Settings</button>
+          <button type="button" class="btn btn-ghost" data-action="back-menu">Exit to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE: LEVEL_COMPLETE
+         ========================================================= -->
+    <section id="view-level-complete" class="ui-screen ui-screen--overlay" data-screen="LEVEL_COMPLETE" aria-label="Level Complete" hidden>
+      <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+        <p class="eyebrow-tag">BERTH SECURED</p>
+        <h2 id="complete-title" class="panel-title">Channel Cleared</h2>
+        <p class="panel-subtitle" id="complete-subtitle">Cargo delivered safely through the ice.</p>
+
+        <div class="briefing-stats briefing-stats--compact">
+          <div class="stat-tile">
+            <span class="stat-label">Final Score</span>
+            <strong class="stat-value tabular-nums" id="complete-score">1,450</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Time Left</span>
+            <strong class="stat-value tabular-nums" id="complete-time">00:42</strong>
+          </div>
+        </div>
+
+        <div class="modal-stack">
+          <button type="button" class="btn btn-primary" data-action="next-level">Next Channel</button>
+          <button type="button" class="btn btn-secondary" data-action="restart">Replay Channel</button>
+          <button type="button" class="btn btn-ghost" data-action="back-menu">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE: GAME_OVER
+         ========================================================= -->
+    <section id="view-game-over" class="ui-screen ui-screen--overlay" data-screen="GAME_OVER" aria-label="Game Over" hidden>
+      <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <p class="eyebrow-tag">HAUL ABORTED</p>
+        <h2 id="gameover-title" class="panel-title">Channel Lost</h2>
+        <p class="panel-subtitle" id="gameover-reason">The ice pack closed the fairway before docking.</p>
+
+        <div class="modal-stack">
+          <button type="button" class="btn btn-primary" data-action="restart">Retry Channel</button>
+          <button type="button" class="btn btn-ghost" data-action="back-menu">Return to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODAL: HOW TO PLAY
+         ========================================================= -->
+    <section id="modal-how-to-play" class="ui-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="howto-title" hidden>
+      <div class="modal-panel modal-panel--wide glass-panel">
+        <div class="panel-header-row">
+          <div>
+            <p class="eyebrow-tag">CAPTAIN'S MANUAL</p>
+            <h2 id="howto-title" class="panel-title">How to Play</h2>
+          </div>
+          <button type="button" class="icon-close-btn" data-action="close-modal" aria-label="Close How to Play">✕</button>
+        </div>
+
+        <div class="howto-grid">
+          <article class="howto-card">
+            <span class="howto-step">01</span>
+            <h3>Command the Tug</h3>
+            <p>Pilot your ice-class hauler with smooth momentum across glacial currents using keyboard or touch helm controls.</p>
+          </article>
+          <article class="howto-card">
+            <span class="howto-step">02</span>
+            <h3>Manage the Towline</h3>
+            <p>Keep cargo barges aligned through narrow channels. Sharp turns create swing and risk grazing pack ice.</p>
+          </article>
+          <article class="howto-card">
+            <span class="howto-step">03</span>
+            <h3>Beat the Freeze</h3>
+            <p>Reach the harbor berth before the channel timer expires. Remaining time and intact cargo multiply your score.</p>
+          </article>
+        </div>
+
+        <div class="controls-strip">
+          <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> <span>Steer &amp; Throttle</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause Channel</span></div>
+          <div class="control-item"><kbd>M</kbd> <span>Mute / Unmute Audio</span></div>
+        </div>
+
+        <div class="panel-actions-row panel-actions-row--end">
+          <button type="button" class="btn btn-primary" data-action="close-modal">Got It</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         MODAL: SETTINGS
+         ========================================================= -->
+    <section id="modal-settings" class="ui-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <div class="modal-panel glass-panel">
+        <div class="panel-header-row">
+          <div>
+            <p class="eyebrow-tag">VESSEL PREFERENCES</p>
+            <h2 id="settings-title" class="panel-title">Settings</h2>
+          </div>
+          <button type="button" class="icon-close-btn" data-action="close-modal" aria-label="Close Settings">✕</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <label for="setting-sound-enabled" class="setting-label">Master Audio</label>
+              <p class="setting-desc">Enable ambient Arctic wind and interface cues</p>
+            </div>
+            <input id="setting-sound-enabled" type="checkbox" class="toggle-switch" checked />
+          </div>
+
+          <div class="setting-row setting-row--stack">
+            <div class="setting-label-row">
+              <label for="setting-ambient-volume" class="setting-label">Ambient Wind &amp; Fjord</label>
+              <span id="setting-ambient-value" class="setting-val tabular-nums">45%</span>
+            </div>
+            <input id="setting-ambient-volume" type="range" min="0" max="100" value="45" class="range-slider" />
+          </div>
+
+          <div class="setting-row setting-row--stack">
+            <div class="setting-label-row">
+              <label for="setting-sfx-volume" class="setting-label">Interface &amp; Effects</label>
+              <span id="setting-sfx-value" class="setting-val tabular-nums">70%</span>
+            </div>
+            <input id="setting-sfx-volume" type="range" min="0" max="100" value="70" class="range-slider" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="setting-snow-density" class="setting-label">Snowfall Density</label>
+              <p class="setting-desc">Adjust atmospheric snow particles over the fjord</p>
+            </div>
+            <select id="setting-snow-density" class="select-input">
+              <option value="full">Standard</option>
+              <option value="light">Light</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel-actions-row">
+          <button id="btn-reset-defaults" type="button" class="btn btn-ghost btn-sm" data-action="reset-settings">
+            Reset Defaults
+          </button>
+          <button type="button" class="btn btn-primary" data-action="close-modal">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification Region -->
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
