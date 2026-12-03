@@ -7,8 +7,14 @@
   'use strict';
 
   const FjordHauler = (global.FjordHauler = global.FjordHauler || {});
-  const { CONFIG, GAME_STATES, ArcticSceneRenderer, InputController, BargeController } =
-    FjordHauler;
+  const {
+    CONFIG,
+    GAME_STATES,
+    ArcticSceneRenderer,
+    InputController,
+    BargeController,
+    CapstanRigManager,
+  } = FjordHauler;
 
   /**
    * Clamp a numeric value within [min, max].
@@ -181,6 +187,7 @@
         settingsChange: new Set(),
         hudUpdate: new Set(),
         progressChange: new Set(),
+        rigInteract: new Set(),
       };
 
       this.saveData = this.loadSaveData();
@@ -194,6 +201,8 @@
       this.input = new InputController();
       this.barge = new BargeController();
       this.barge.resetForLevel(this.getSelectedLevel());
+      this.rigManager = new CapstanRigManager();
+      this.rigManager.loadLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
@@ -336,7 +345,11 @@
         const dt = clamp(rawDt, 0, CONFIG.canvas.maxDeltaSeconds);
 
         this.update(dt);
-        this.renderer.render(this.state, this.barge.getSnapshot());
+        this.renderer.render(
+          this.state,
+          this.barge.getSnapshot(),
+          this.rigManager.getSnapshot()
+        );
         this.rafId = global.requestAnimationFrame(tick);
       };
 
@@ -355,19 +368,54 @@
 
     update(dt) {
       const envScale = this.state === GAME_STATES.PAUSED ? 0.25 : 1;
+      const activeLevel = this.getSelectedLevel();
 
       if (this.state === GAME_STATES.PLAYING) {
         this.barge.update(
           dt,
           this.input.getAxes(),
-          this.getSelectedLevel(),
+          activeLevel,
           this.renderer.elapsed
+        );
+        this.rigManager.update(
+          dt,
+          this.renderer.elapsed,
+          this.barge.getSnapshot(),
+          activeLevel
         );
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
         this.emit('hudUpdate', this.getHudSnapshot());
+      } else if (this.state === GAME_STATES.READY || this.state === GAME_STATES.PAUSED) {
+        this.rigManager.update(
+          dt * envScale,
+          this.renderer.elapsed,
+          this.state === GAME_STATES.READY ? this.barge.getSnapshot() : null,
+          activeLevel
+        );
       }
 
       this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());
+    }
+
+    /**
+     * Trigger interaction with the nearest in-range capstan rig.
+     * Strictly disabled outside PLAYING state or while a modal is open.
+     * @returns {{ success: boolean, rig: object|null, activated: boolean }}
+     */
+    interactWithNearestRig() {
+      if (this.state !== GAME_STATES.PLAYING || this.modalOpen) {
+        return { success: false, rig: null, activated: false };
+      }
+
+      const result = this.rigManager.tryInteract();
+      if (result.success) {
+        this.audio.playUiCue(result.activated ? 'confirm' : 'click');
+        this.emit('hudUpdate', this.getHudSnapshot());
+        this.emit('rigInteract', result);
+      } else {
+        this.audio.playUiCue('locked');
+      }
+      return result;
     }
 
     syncInputActivation() {
@@ -439,6 +487,7 @@
         this.timerRemaining = level.timeLimitSeconds;
         this.score = 0;
         this.barge.resetForLevel(level);
+        this.rigManager.loadLevel(level);
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
       }
@@ -492,6 +541,7 @@
       this.timerRemaining = CONFIG.levels[idx].timeLimitSeconds;
       this.score = 0;
       this.barge.resetForLevel(CONFIG.levels[idx]);
+      this.rigManager.loadLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
       return true;
     }
@@ -589,6 +639,7 @@
       this.selectedLevelIndex = 0;
       this.lastCompletion = null;
       this.barge.resetForLevel(this.getSelectedLevel());
+      this.rigManager.loadLevel(this.getSelectedLevel());
       this.renderer.setLevel(this.getSelectedLevel());
       this.persistSaveData();
       this.emit('progressChange', this.getProgress());
@@ -630,6 +681,7 @@
         level: this.getSelectedLevel(),
         timerRemaining: this.timerRemaining,
         score: this.score,
+        rigs: this.rigManager.getSnapshot(),
       };
     }
 

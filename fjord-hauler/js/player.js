@@ -33,6 +33,7 @@
       };
       this.activePointers = new Map();
       this.onFirstInputCallback = null;
+      this.onInteractCallback = null;
 
       this.handleKeyDown = this.handleKeyDown.bind(this);
       this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -70,6 +71,10 @@
       this.onFirstInputCallback = callback;
     }
 
+    setOnInteract(callback) {
+      this.onInteractCallback = callback;
+    }
+
     notifyInputUsed() {
       if (this.active && typeof this.onFirstInputCallback === 'function') {
         this.onFirstInputCallback();
@@ -81,6 +86,13 @@
 
       const tag = event.target && event.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+      if ((event.key === 'e' || event.key === 'E') && !event.repeat) {
+        if (typeof this.onInteractCallback === 'function') {
+          this.onInteractCallback();
+        }
+        return;
+      }
 
       const code = this.normalizeKey(event.key);
       if (!code) return;

@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 04 · Barge Helm</span>
+          <span class="footer-meta">Phase 05 · Capstan Rigs</span>
         </footer>
       </section>
     </main>
@@ -170,7 +170,7 @@
 
         <div class="phase-notice">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Helm controls active — capstan chains &amp; hauling arrive in upcoming phases.</span>
+          <span>Capstan rig interaction active — haul chains &amp; winching arrive in upcoming phases.</span>
         </div>
 
         <div class="panel-actions-row">
@@ -203,6 +203,14 @@
             <span class="hud-label">SCORE</span>
             <strong class="hud-value tabular-nums" id="hud-score">0000</strong>
           </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--rig" id="hud-rig-chip">
+            <span class="hud-label">CAPSTAN RIG</span>
+            <div class="hud-rig-row">
+              <strong class="hud-value hud-rig-name" id="hud-rig-name">None Selected</strong>
+              <span class="status-pill status-pill--locked hud-rig-status" id="hud-rig-status">Out of Range</span>
+            </div>
+          </div>
         </div>
 
         <div class="hud-actions">
@@ -223,6 +231,7 @@
           <div class="tutorial-key-row"><kbd>W</kbd> / <kbd>↑</kbd> <span>Throttle Forward</span></div>
           <div class="tutorial-key-row"><kbd>S</kbd> / <kbd>↓</kbd> <span>Reverse Thrust</span></div>
           <div class="tutorial-key-row"><kbd>A D</kbd> / <kbd>← →</kbd> <span>Steer Port &amp; Starboard</span></div>
+          <div class="tutorial-key-row"><kbd>E</kbd> <span>Engage / Disengage Nearby Capstan Rig</span></div>
         </div>
         <p class="tutorial-touch-note">On touchscreens, use the on-screen helm pads below.</p>
         <button type="button" class="btn btn-primary btn-xs tutorial-btn" data-action="dismiss-tutorial">Got It</button>
@@ -240,13 +249,23 @@
 
         <div class="foundation-pill glass-chip">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span class="hud-hint-text"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Helm · <kbd>Esc</kbd> Pause</span>
+          <span class="hud-hint-text"><kbd>W A S D</kbd> Helm · <kbd>E</kbd> Capstan Rig · <kbd>Esc</kbd> Pause</span>
           <button id="btn-complete-preview" type="button" class="btn btn-primary btn-xs" data-action="complete-level">
             Complete Level
           </button>
         </div>
 
-        <div class="touch-helm-cluster touch-helm-cluster--throttle" role="group" aria-label="Throttle Controls">
+        <div class="touch-helm-cluster touch-helm-cluster--throttle" role="group" aria-label="Throttle and Rig Interaction Controls">
+          <button
+            id="btn-rig-interact"
+            type="button"
+            class="helm-btn helm-btn--interact"
+            data-action="interact-rig"
+            aria-label="Interact with Capstan Rig"
+            disabled
+          >
+            <span class="helm-interact-label">RIG</span>
+          </button>
           <button type="button" class="helm-btn" data-control="backward" aria-label="Move Backward" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -355,6 +374,7 @@
 
         <div class="controls-strip">
           <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> <span>Steer &amp; Throttle</span></div>
+          <div class="control-item"><kbd>E</kbd> <span>Engage Capstan Rig</span></div>
           <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause Channel</span></div>
           <div class="control-item"><kbd>M</kbd> <span>Mute / Unmute Audio</span></div>
         </div>
@@ -431,6 +451,7 @@
 
   <script defer src="js/config.js"></script>
   <script defer src="js/barge.js"></script>
+  <script defer src="js/capstan.js"></script>
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>

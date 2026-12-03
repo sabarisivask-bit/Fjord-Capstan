@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.4.0',
-      phase: 'Phase 04 — Player & Barge Control System',
+      version: '0.5.0',
+      phase: 'Phase 05 — Capstan Rig System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -74,6 +74,22 @@
       ironTrim: '#7D95A6',
       ropeColor: '#CDB58D',
       lanternColor: '#FFD68A',
+    }),
+
+    capstan: Object.freeze({
+      defaultInteractionRadius: 132,
+      drumIdleSpeed: 0.25,
+      drumActiveSpeed: 2.35,
+      bobAmplitude: 2.6,
+      woodBaseDark: '#4B2E1B',
+      woodBaseLight: '#7D5132',
+      metalFrame: '#4C6475',
+      metalHighlight: '#A9C0CF',
+      drumBrass: '#B5894A',
+      ropeColor: '#D4BC94',
+      inactiveColor: '#7B95A7',
+      highlightColor: '#79CFE5',
+      activeColor: '#5EE4CF',
     }),
 
     player: Object.freeze({
@@ -168,6 +184,11 @@
           beaconVisible: false,
           visibilityDim: 0,
         }),
+        rigs: Object.freeze([
+          Object.freeze({ id: 'ch1-rig-1', code: 'CAP-01', name: 'North Fairway Rig', nx: 0.28, ny: 0.28 }),
+          Object.freeze({ id: 'ch1-rig-2', code: 'CAP-02', name: 'East Drift Capstan', nx: 0.72, ny: 0.44 }),
+          Object.freeze({ id: 'ch1-rig-3', code: 'CAP-03', name: 'South Basin Rig', nx: 0.31, ny: 0.76 }),
+        ]),
       }),
       Object.freeze({
         id: 2,
@@ -209,6 +230,11 @@
           beaconVisible: false,
           visibilityDim: 0.04,
         }),
+        rigs: Object.freeze([
+          Object.freeze({ id: 'ch2-rig-1', code: 'CAP-01', name: 'West Shelf Rig', nx: 0.34, ny: 0.26 }),
+          Object.freeze({ id: 'ch2-rig-2', code: 'CAP-02', name: 'Ice Wall Capstan', nx: 0.68, ny: 0.44 }),
+          Object.freeze({ id: 'ch2-rig-3', code: 'CAP-03', name: 'Strait Anchor Rig', nx: 0.36, ny: 0.78 }),
+        ]),
       }),
       Object.freeze({
         id: 3,
@@ -250,6 +276,12 @@
           beaconVisible: false,
           visibilityDim: 0.16,
         }),
+        rigs: Object.freeze([
+          Object.freeze({ id: 'ch3-rig-1', code: 'CAP-01', name: 'Squall Point Rig', nx: 0.31, ny: 0.26 }),
+          Object.freeze({ id: 'ch3-rig-2', code: 'CAP-02', name: 'Gale Reef Capstan', nx: 0.69, ny: 0.30 }),
+          Object.freeze({ id: 'ch3-rig-3', code: 'CAP-03', name: 'Crosswind Capstan', nx: 0.29, ny: 0.72 }),
+          Object.freeze({ id: 'ch3-rig-4', code: 'CAP-04', name: 'Leeward Harbor Rig', nx: 0.71, ny: 0.76 }),
+        ]),
       }),
       Object.freeze({
         id: 4,
@@ -291,6 +323,12 @@
           beaconVisible: false,
           visibilityDim: 0.18,
         }),
+        rigs: Object.freeze([
+          Object.freeze({ id: 'ch4-rig-1', code: 'CAP-01', name: 'Spire Gate Rig', nx: 0.39, ny: 0.24 }),
+          Object.freeze({ id: 'ch4-rig-2', code: 'CAP-02', name: 'Berg Alley Capstan', nx: 0.62, ny: 0.36 }),
+          Object.freeze({ id: 'ch4-rig-3', code: 'CAP-03', name: 'Mist Channel Rig', nx: 0.37, ny: 0.68 }),
+          Object.freeze({ id: 'ch4-rig-4', code: 'CAP-04', name: 'Floe Bend Capstan', nx: 0.63, ny: 0.80 }),
+        ]),
       }),
       Object.freeze({
         id: 5,
@@ -332,6 +370,13 @@
           beaconVisible: true,
           visibilityDim: 0.12,
         }),
+        rigs: Object.freeze([
+          Object.freeze({ id: 'ch5-rig-1', code: 'CAP-01', name: 'Aurora Gate Rig', nx: 0.36, ny: 0.22 }),
+          Object.freeze({ id: 'ch5-rig-2', code: 'CAP-02', name: 'East Spire Capstan', nx: 0.64, ny: 0.26 }),
+          Object.freeze({ id: 'ch5-rig-3', code: 'CAP-03', name: 'Glacier Vault Rig', nx: 0.34, ny: 0.56 }),
+          Object.freeze({ id: 'ch5-rig-4', code: 'CAP-04', name: 'Storm Break Capstan', nx: 0.66, ny: 0.62 }),
+          Object.freeze({ id: 'ch5-rig-5', code: 'CAP-05', name: 'Harbor Spire Rig', nx: 0.58, ny: 0.82 }),
+        ]),
       }),
     ]),
   });

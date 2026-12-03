@@ -1024,6 +1024,26 @@ body {
   background: rgba(183, 202, 214, 0.22);
 }
 
+.hud-metric--rig {
+  min-width: 165px;
+}
+
+.hud-rig-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-rig-name {
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.hud-rig-status {
+  font-size: 0.62rem;
+  padding: 2px 7px;
+}
+
 .hud-bottom-bar {
   display: flex;
   align-items: flex-end;
@@ -1153,6 +1173,35 @@ body {
 .helm-btn--primary:active,
 .helm-btn--primary.is-pressed {
   background: linear-gradient(145deg, #16a8ce, #0982a3);
+}
+
+.helm-btn--interact {
+  width: auto;
+  min-width: 58px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--silver-muted);
+  border-color: rgba(183, 202, 214, 0.2);
+}
+
+.helm-btn--interact:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.helm-btn--interact.is-available {
+  color: var(--ice-white);
+  border-color: var(--glacier-blue);
+  background: rgba(8, 126, 156, 0.72);
+  box-shadow: 0 0 18px rgba(121, 207, 229, 0.35);
+}
+
+.helm-btn--interact.is-available.is-active {
+  border-color: #5ee4cf;
+  background: rgba(34, 138, 122, 0.78);
 }
 
 /* ==========================================================================
@@ -1485,8 +1534,22 @@ kbd {
   }
 
   .helm-btn {
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
+  }
+
+  .helm-btn--interact {
+    width: auto;
+    min-width: 50px;
+    padding: 0 10px;
+  }
+
+  .hud-metric--rig {
+    min-width: 0;
+  }
+
+  .hud-rig-name {
+    font-size: 0.78rem;
   }
 }
 

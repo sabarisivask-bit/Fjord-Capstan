@@ -95,6 +95,9 @@
       this.currentLevel = CONFIG.levels[0];
       this.camera = new CameraController();
       this.bargeSprite = new FjordHauler.BargeSprite();
+      this.rigRenderer = FjordHauler.CapstanRigRenderer
+        ? new FjordHauler.CapstanRigRenderer()
+        : null;
 
       this.stars = [];
       this.mountainLayers = [];
@@ -362,8 +365,9 @@
      * Render full layered Arctic fjord scene: Background -> Midground -> Foreground.
      * @param {string} gameState
      * @param {object} [bargeState]
+     * @param {object} [rigState]
      */
-    render(gameState, bargeState = null) {
+    render(gameState, bargeState = null, rigState = null) {
       const { ctx, width, height } = this;
       if (!ctx) return;
 
@@ -372,8 +376,8 @@
 
       ctx.save();
       this.renderBackgroundLayer(ctx, width, height, horizonY, env);
-      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState);
-      this.renderForegroundLayer(ctx, width, height, horizonY, env);
+      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState);
+      this.renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState);
       ctx.restore();
     }
 
@@ -616,27 +620,46 @@
        LAYER 2: MIDGROUND (Fjord Water, Waves, Frozen Shoreline, Glacier Platforms, Barge)
        ======================================================================== */
 
-    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState) {
+    createWaterMapper(width, height, horizonY) {
+      const waterH = height - horizonY;
+      const parallaxX = this.camera.getParallaxOffset(0.85);
+      const logicalW = CONFIG.canvas.logicalWidth;
+      const logicalWaterH = Math.round(
+        CONFIG.canvas.logicalHeight * (1 - CONFIG.canvas.horizonRatio)
+      );
+
+      return {
+        waterH,
+        parallaxX,
+        mapPoint: (lx, ly) => ({
+          x: (lx / logicalW) * width + parallaxX,
+          y: horizonY + (ly / logicalWaterH) * waterH,
+        }),
+      };
+    }
+
+    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
       this.drawIcePlatforms(ctx, width, height, horizonY, this.icePlatforms, 0.75);
 
-      if (
+      const showEntities =
         gameState === GAME_STATES.READY ||
         gameState === GAME_STATES.PLAYING ||
-        gameState === GAME_STATES.PAUSED
-      ) {
-        const waterH = height - horizonY;
-        const parallaxX = this.camera.getParallaxOffset(0.85);
-        const logicalW = CONFIG.canvas.logicalWidth;
-        const logicalWaterH = Math.round(
-          CONFIG.canvas.logicalHeight * (1 - CONFIG.canvas.horizonRatio)
-        );
+        gameState === GAME_STATES.PAUSED;
 
-        const mapPoint = (lx, ly) => ({
-          x: (lx / logicalW) * width + parallaxX,
-          y: horizonY + (ly / logicalWaterH) * waterH,
-        });
+      if (showEntities) {
+        const { waterH, parallaxX, mapPoint } = this.createWaterMapper(width, height, horizonY);
+
+        if (this.rigRenderer && rigState && rigState.rigs && rigState.rigs.length) {
+          this.rigRenderer.renderRigs(
+            ctx,
+            rigState.rigs,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom,
+            this.elapsed
+          );
+        }
 
         const nx = bargeState ? bargeState.nx : 0.5;
         const ny = bargeState ? bargeState.ny : 0.56;
@@ -901,7 +924,7 @@
        LAYER 3: FOREGROUND (Close Ice Floes, Snowfall, Storm Rain, Visibility Veil)
        ======================================================================== */
 
-    renderForegroundLayer(ctx, width, height, horizonY, env) {
+    renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState) {
       this.drawIcePlatforms(ctx, width, height, horizonY, this.foregroundFloes, 1.08);
       this.drawSnow(ctx);
       if (env.rainEnabled && this.rainParticles.length) {
@@ -911,6 +934,27 @@
       if (env.visibilityDim > 0) {
         ctx.fillStyle = `rgba(3, 12, 22, ${env.visibilityDim.toFixed(3)})`;
         ctx.fillRect(0, 0, width, height);
+      }
+
+      if (
+        gameState === GAME_STATES.PLAYING &&
+        this.rigRenderer &&
+        rigState &&
+        rigState.rigs &&
+        rigState.rigs.length
+      ) {
+        const { mapPoint } = this.createWaterMapper(width, height, horizonY);
+        const isTouchMode =
+          Boolean(global.matchMedia && global.matchMedia('(pointer: coarse)').matches) ||
+          width <= 900;
+        this.rigRenderer.renderPrompts(
+          ctx,
+          rigState.rigs,
+          mapPoint,
+          this.camera.unitScale * this.camera.zoom,
+          this.elapsed,
+          isTouchMode
+        );
       }
     }
 

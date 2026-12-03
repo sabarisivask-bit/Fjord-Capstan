@@ -242,6 +242,9 @@
         hudChannel: document.getElementById('hud-channel'),
         hudTimer: document.getElementById('hud-timer'),
         hudScore: document.getElementById('hud-score'),
+        hudRigName: document.getElementById('hud-rig-name'),
+        hudRigStatus: document.getElementById('hud-rig-status'),
+        rigInteractBtn: document.getElementById('btn-rig-interact'),
         controlTutorial: document.getElementById('control-tutorial'),
         touchHelmControls: document.getElementById('touch-helm-controls'),
 
@@ -258,6 +261,7 @@
       this.tutorialDismissTimer = null;
       this.engine.input.init(this.dom.touchHelmControls);
       this.engine.input.setOnFirstInput(() => this.handleFirstControlInput());
+      this.engine.input.setOnInteract(() => this.handleRigInteract());
       this.bindActionDelegation();
       this.bindSettingsControls();
       this.bindKeyboardShortcuts();
@@ -369,6 +373,10 @@
         case 'dismiss-tutorial':
           this.engine.audio.playUiCue('click');
           this.dismissControlTutorial(true);
+          break;
+
+        case 'interact-rig':
+          this.handleRigInteract();
           break;
 
         case 'complete-level': {
@@ -629,11 +637,65 @@
       }
     }
 
+    handleRigInteract() {
+      const result = this.engine.interactWithNearestRig();
+      if (result && result.success && result.rig) {
+        this.showToast(
+          `${result.rig.code} · ${result.rig.name} ${result.activated ? 'engaged' : 'disengaged'}.`
+        );
+      }
+    }
+
     syncHud(snapshot) {
       if (!snapshot || !snapshot.level) return;
       this.dom.hudChannel.textContent = `${snapshot.level.code} · ${snapshot.level.name}`;
       this.dom.hudTimer.textContent = formatClock(snapshot.timerRemaining);
       this.dom.hudScore.textContent = formatScore(snapshot.score, true);
+
+      const rigs = snapshot.rigs;
+      if (!rigs) return;
+
+      const { hudRigName, hudRigStatus, rigInteractBtn } = this.dom;
+      const targetRig = rigs.nearestRig || rigs.selectedRig;
+
+      if (hudRigName) {
+        hudRigName.textContent = targetRig
+          ? `${targetRig.code} · ${targetRig.name}`
+          : `${rigs.totalCount} Rigs Ready`;
+      }
+
+      if (hudRigStatus) {
+        hudRigStatus.classList.remove(
+          'status-pill--locked',
+          'status-pill--unlocked',
+          'status-pill--completed'
+        );
+
+        if (rigs.nearestRig) {
+          if (rigs.nearestRig.active) {
+            hudRigStatus.textContent = 'Active · [E]';
+            hudRigStatus.classList.add('status-pill--completed');
+          } else {
+            hudRigStatus.textContent = 'In Range · [E]';
+            hudRigStatus.classList.add('status-pill--unlocked');
+          }
+        } else if (rigs.selectedRig) {
+          hudRigStatus.textContent = `Active (${rigs.activeCount}/${rigs.totalCount})`;
+          hudRigStatus.classList.add('status-pill--completed');
+        } else {
+          hudRigStatus.textContent = 'Out of Range';
+          hudRigStatus.classList.add('status-pill--locked');
+        }
+      }
+
+      if (rigInteractBtn) {
+        rigInteractBtn.disabled = !rigs.canInteract;
+        rigInteractBtn.classList.toggle('is-available', Boolean(rigs.canInteract));
+        rigInteractBtn.classList.toggle(
+          'is-active',
+          Boolean(rigs.nearestRig && rigs.nearestRig.active)
+        );
+      }
     }
 
     syncProgressUI(progress) {
