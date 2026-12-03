@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.5.0',
-      phase: 'Phase 05 — Capstan Rig System',
+      version: '0.6.0',
+      phase: 'Phase 06 — Anchor Chain & Rope Physics',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -90,6 +90,23 @@
       inactiveColor: '#7B95A7',
       highlightColor: '#79CFE5',
       activeColor: '#5EE4CF',
+    }),
+
+    chain: Object.freeze({
+      segmentCount: 16,
+      constraintIterations: 10,
+      minRestLength: 168,
+      maxRestLength: 270,
+      maxSafeLength: 315,
+      gravity: 165,
+      damping: 0.94,
+      warningThreshold: 0.75,
+      criticalThreshold: 0.9,
+      linkDark: '#364A59',
+      linkMid: '#738C9E',
+      linkHighlight: '#D4E9F4',
+      warningColor: '#F6AE55',
+      criticalColor: '#FF6E6E',
     }),
 
     player: Object.freeze({

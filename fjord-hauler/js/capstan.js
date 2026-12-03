@@ -555,11 +555,11 @@
       const floatY = Math.sin(elapsed * 4.2) * 2.5;
       const label = rig.active
         ? isTouchMode
-          ? `${rig.code} · Tap to Disengage`
-          : `[E] Disengage ${rig.code}`
+          ? `${rig.code} · Connected (Tap Disconnect)`
+          : `${rig.code} · Connected ([X] Disconnect)`
         : isTouchMode
-          ? `${rig.code} · Tap to Engage`
-          : `[E] Engage ${rig.code}`;
+          ? `${rig.code} · Tap RIG to Connect`
+          : `[E] Connect Chain · ${rig.code}`;
 
       ctx.save();
       ctx.font = '600 11px Inter, Segoe UI, sans-serif';

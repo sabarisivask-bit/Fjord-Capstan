@@ -98,6 +98,9 @@
       this.rigRenderer = FjordHauler.CapstanRigRenderer
         ? new FjordHauler.CapstanRigRenderer()
         : null;
+      this.chainRenderer = FjordHauler.ChainRenderer
+        ? new FjordHauler.ChainRenderer()
+        : null;
 
       this.stars = [];
       this.mountainLayers = [];
@@ -366,8 +369,9 @@
      * @param {string} gameState
      * @param {object} [bargeState]
      * @param {object} [rigState]
+     * @param {object} [chainState]
      */
-    render(gameState, bargeState = null, rigState = null) {
+    render(gameState, bargeState = null, rigState = null, chainState = null) {
       const { ctx, width, height } = this;
       if (!ctx) return;
 
@@ -376,7 +380,7 @@
 
       ctx.save();
       this.renderBackgroundLayer(ctx, width, height, horizonY, env);
-      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState);
+      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState);
       this.renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState);
       ctx.restore();
     }
@@ -638,7 +642,7 @@
       };
     }
 
-    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState) {
+    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
       this.drawIcePlatforms(ctx, width, height, horizonY, this.icePlatforms, 0.75);
@@ -655,6 +659,16 @@
           this.rigRenderer.renderRigs(
             ctx,
             rigState.rigs,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom,
+            this.elapsed
+          );
+        }
+
+        if (this.chainRenderer && chainState && chainState.chains && chainState.chains.length) {
+          this.chainRenderer.renderChains(
+            ctx,
+            chainState.chains,
             mapPoint,
             this.camera.unitScale * this.camera.zoom,
             this.elapsed

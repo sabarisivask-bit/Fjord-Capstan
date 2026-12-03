@@ -14,6 +14,7 @@
     InputController,
     BargeController,
     CapstanRigManager,
+    ChainManager,
   } = FjordHauler;
 
   /**
@@ -203,6 +204,7 @@
       this.barge.resetForLevel(this.getSelectedLevel());
       this.rigManager = new CapstanRigManager();
       this.rigManager.loadLevel(this.getSelectedLevel());
+      this.chainManager = new ChainManager();
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
@@ -348,7 +350,8 @@
         this.renderer.render(
           this.state,
           this.barge.getSnapshot(),
-          this.rigManager.getSnapshot()
+          this.rigManager.getSnapshot(),
+          this.chainManager.getSnapshot()
         );
         this.rafId = global.requestAnimationFrame(tick);
       };
@@ -377,6 +380,12 @@
           activeLevel,
           this.renderer.elapsed
         );
+        this.chainManager.update(
+          dt,
+          this.renderer.elapsed,
+          this.barge,
+          activeLevel
+        );
         this.rigManager.update(
           dt,
           this.renderer.elapsed,
@@ -398,24 +407,52 @@
     }
 
     /**
-     * Trigger interaction with the nearest in-range capstan rig.
-     * Strictly disabled outside PLAYING state or while a modal is open.
-     * @returns {{ success: boolean, rig: object|null, activated: boolean }}
+     * Connect an anchor chain to the nearest in-range capstan rig.
+     * Prevents duplicate/invalid connections and blocks interaction outside PLAYING.
      */
     interactWithNearestRig() {
       if (this.state !== GAME_STATES.PLAYING || this.modalOpen) {
-        return { success: false, rig: null, activated: false };
+        return { success: false, reason: 'inactive', rig: null, activated: false };
       }
 
-      const result = this.rigManager.tryInteract();
-      if (result.success) {
-        this.audio.playUiCue(result.activated ? 'confirm' : 'click');
+      const nearestRig = this.rigManager.nearestRig;
+      if (!nearestRig) {
+        this.audio.playUiCue('locked');
+        return { success: false, reason: 'out_of_range', rig: null, activated: false };
+      }
+
+      const connectResult = this.chainManager.connect(nearestRig, this.barge);
+      if (connectResult.success) {
+        this.rigManager.selectedRig = nearestRig;
+        this.audio.playUiCue('confirm');
         this.emit('hudUpdate', this.getHudSnapshot());
-        this.emit('rigInteract', result);
+        const payload = { success: true, rig: nearestRig, activated: true, chain: connectResult.chain };
+        this.emit('rigInteract', payload);
+        return payload;
+      }
+
+      this.audio.playUiCue('locked');
+      return { success: false, reason: connectResult.reason, rig: nearestRig, activated: nearestRig.active };
+    }
+
+    /**
+     * Disconnect an active anchor chain cleanly (guarded by PLAYING state).
+     * @param {string} [rigId]
+     */
+    disconnectChain(rigId) {
+      if (this.state !== GAME_STATES.PLAYING || this.modalOpen) {
+        return { success: false, rig: null };
+      }
+
+      const res = this.chainManager.disconnect(rigId);
+      if (res.success) {
+        this.rigManager.selectedRig = this.rigManager.findAnyActiveRig();
+        this.audio.playUiCue('click');
+        this.emit('hudUpdate', this.getHudSnapshot());
       } else {
         this.audio.playUiCue('locked');
       }
-      return result;
+      return res;
     }
 
     syncInputActivation() {
@@ -487,9 +524,16 @@
         this.timerRemaining = level.timeLimitSeconds;
         this.score = 0;
         this.barge.resetForLevel(level);
+        this.chainManager.clearAll();
         this.rigManager.loadLevel(level);
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
+        this.chainManager.clearAll();
+      } else if (
+        nextState === GAME_STATES.LEVEL_COMPLETE ||
+        nextState === GAME_STATES.GAME_OVER
+      ) {
+        this.chainManager.clearAll();
       }
 
       if (prev === nextState) {
@@ -541,6 +585,7 @@
       this.timerRemaining = CONFIG.levels[idx].timeLimitSeconds;
       this.score = 0;
       this.barge.resetForLevel(CONFIG.levels[idx]);
+      this.chainManager.clearAll();
       this.rigManager.loadLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
       return true;
@@ -639,6 +684,7 @@
       this.selectedLevelIndex = 0;
       this.lastCompletion = null;
       this.barge.resetForLevel(this.getSelectedLevel());
+      this.chainManager.clearAll();
       this.rigManager.loadLevel(this.getSelectedLevel());
       this.renderer.setLevel(this.getSelectedLevel());
       this.persistSaveData();
@@ -682,6 +728,7 @@
         timerRemaining: this.timerRemaining,
         score: this.score,
         rigs: this.rigManager.getSnapshot(),
+        chains: this.chainManager.getSnapshot(),
       };
     }
 

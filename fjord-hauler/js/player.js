@@ -34,6 +34,7 @@
       this.activePointers = new Map();
       this.onFirstInputCallback = null;
       this.onInteractCallback = null;
+      this.onDisconnectCallback = null;
 
       this.handleKeyDown = this.handleKeyDown.bind(this);
       this.handleKeyUp = this.handleKeyUp.bind(this);
@@ -75,6 +76,10 @@
       this.onInteractCallback = callback;
     }
 
+    setOnDisconnect(callback) {
+      this.onDisconnectCallback = callback;
+    }
+
     notifyInputUsed() {
       if (this.active && typeof this.onFirstInputCallback === 'function') {
         this.onFirstInputCallback();
@@ -90,6 +95,13 @@
       if ((event.key === 'e' || event.key === 'E') && !event.repeat) {
         if (typeof this.onInteractCallback === 'function') {
           this.onInteractCallback();
+        }
+        return;
+      }
+
+      if ((event.key === 'x' || event.key === 'X' || event.key === 'q' || event.key === 'Q') && !event.repeat) {
+        if (typeof this.onDisconnectCallback === 'function') {
+          this.onDisconnectCallback();
         }
         return;
       }
@@ -401,6 +413,37 @@
           }
         }
       }
+    }
+
+    /**
+     * Logical coordinates of bow or stern tow hitch point on the barge.
+     * @param {'bow'|'stern'} [end]
+     * @returns {{ x: number, y: number }}
+     */
+    getAttachmentPoint(end = 'stern') {
+      const fx = Math.cos(this.angle);
+      const fy = Math.sin(this.angle);
+      const offset = end === 'bow' ? 48 : -44;
+      return {
+        x: this.x + fx * offset,
+        y: this.y + fy * offset,
+      };
+    }
+
+    /**
+     * Pick whichever tow hitch (bow or stern) is closest to target coordinates.
+     * @param {number} targetX
+     * @param {number} targetY
+     * @returns {{ end: 'bow'|'stern', point: { x: number, y: number } }}
+     */
+    getNearestAttachmentInfo(targetX, targetY) {
+      const bow = this.getAttachmentPoint('bow');
+      const stern = this.getAttachmentPoint('stern');
+      const bowDist = Math.hypot(targetX - bow.x, targetY - bow.y);
+      const sternDist = Math.hypot(targetX - stern.x, targetY - stern.y);
+      return bowDist <= sternDist
+        ? { end: 'bow', point: bow }
+        : { end: 'stern', point: stern };
     }
 
     /**

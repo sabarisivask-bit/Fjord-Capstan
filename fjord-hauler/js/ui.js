@@ -244,7 +244,11 @@
         hudScore: document.getElementById('hud-score'),
         hudRigName: document.getElementById('hud-rig-name'),
         hudRigStatus: document.getElementById('hud-rig-status'),
+        hudTensionMetric: document.getElementById('hud-tension-metric'),
+        hudTensionValue: document.getElementById('hud-tension-value'),
+        hudTensionFill: document.getElementById('hud-tension-fill'),
         rigInteractBtn: document.getElementById('btn-rig-interact'),
+        disconnectChainBtn: document.getElementById('btn-disconnect-chain'),
         controlTutorial: document.getElementById('control-tutorial'),
         touchHelmControls: document.getElementById('touch-helm-controls'),
 
@@ -262,6 +266,7 @@
       this.engine.input.init(this.dom.touchHelmControls);
       this.engine.input.setOnFirstInput(() => this.handleFirstControlInput());
       this.engine.input.setOnInteract(() => this.handleRigInteract());
+      this.engine.input.setOnDisconnect(() => this.handleDisconnectChain());
       this.bindActionDelegation();
       this.bindSettingsControls();
       this.bindKeyboardShortcuts();
@@ -377,6 +382,10 @@
 
         case 'interact-rig':
           this.handleRigInteract();
+          break;
+
+        case 'disconnect-chain':
+          this.handleDisconnectChain();
           break;
 
         case 'complete-level': {
@@ -639,10 +648,19 @@
 
     handleRigInteract() {
       const result = this.engine.interactWithNearestRig();
+      if (!result) return;
+
+      if (result.success && result.rig) {
+        this.showToast(`Chain connected to ${result.rig.code} · ${result.rig.name}.`);
+      } else if (result.reason === 'duplicate' && result.rig) {
+        this.showToast(`Chain already attached to ${result.rig.code}.`);
+      }
+    }
+
+    handleDisconnectChain() {
+      const result = this.engine.disconnectChain();
       if (result && result.success && result.rig) {
-        this.showToast(
-          `${result.rig.code} · ${result.rig.name} ${result.activated ? 'engaged' : 'disengaged'}.`
-        );
+        this.showToast(`Chain disconnected from ${result.rig.code}.`);
       }
     }
 
@@ -653,48 +671,84 @@
       this.dom.hudScore.textContent = formatScore(snapshot.score, true);
 
       const rigs = snapshot.rigs;
-      if (!rigs) return;
+      const chains = snapshot.chains;
 
-      const { hudRigName, hudRigStatus, rigInteractBtn } = this.dom;
-      const targetRig = rigs.nearestRig || rigs.selectedRig;
+      if (rigs) {
+        const { hudRigName, hudRigStatus, rigInteractBtn } = this.dom;
+        const targetRig = rigs.nearestRig || rigs.selectedRig;
 
-      if (hudRigName) {
-        hudRigName.textContent = targetRig
-          ? `${targetRig.code} · ${targetRig.name}`
-          : `${rigs.totalCount} Rigs Ready`;
-      }
+        if (hudRigName) {
+          hudRigName.textContent = targetRig
+            ? `${targetRig.code} · ${targetRig.name}`
+            : `${rigs.totalCount} Rigs Ready`;
+        }
 
-      if (hudRigStatus) {
-        hudRigStatus.classList.remove(
-          'status-pill--locked',
-          'status-pill--unlocked',
-          'status-pill--completed'
-        );
+        if (hudRigStatus) {
+          hudRigStatus.classList.remove(
+            'status-pill--locked',
+            'status-pill--unlocked',
+            'status-pill--completed'
+          );
 
-        if (rigs.nearestRig) {
-          if (rigs.nearestRig.active) {
-            hudRigStatus.textContent = 'Active · [E]';
+          if (rigs.nearestRig) {
+            if (rigs.nearestRig.active) {
+              hudRigStatus.textContent = 'Connected';
+              hudRigStatus.classList.add('status-pill--completed');
+            } else {
+              hudRigStatus.textContent = 'Connect · [E]';
+              hudRigStatus.classList.add('status-pill--unlocked');
+            }
+          } else if (rigs.selectedRig) {
+            hudRigStatus.textContent = `Linked (${rigs.activeCount})`;
             hudRigStatus.classList.add('status-pill--completed');
           } else {
-            hudRigStatus.textContent = 'In Range · [E]';
-            hudRigStatus.classList.add('status-pill--unlocked');
+            hudRigStatus.textContent = 'Out of Range';
+            hudRigStatus.classList.add('status-pill--locked');
           }
-        } else if (rigs.selectedRig) {
-          hudRigStatus.textContent = `Active (${rigs.activeCount}/${rigs.totalCount})`;
-          hudRigStatus.classList.add('status-pill--completed');
-        } else {
-          hudRigStatus.textContent = 'Out of Range';
-          hudRigStatus.classList.add('status-pill--locked');
+        }
+
+        const canConnect = Boolean(rigs.nearestRig && !rigs.nearestRig.active);
+        if (rigInteractBtn) {
+          rigInteractBtn.disabled = !canConnect;
+          rigInteractBtn.classList.toggle('is-available', canConnect);
+          rigInteractBtn.classList.toggle(
+            'is-active',
+            Boolean(rigs.nearestRig && rigs.nearestRig.active)
+          );
         }
       }
 
-      if (rigInteractBtn) {
-        rigInteractBtn.disabled = !rigs.canInteract;
-        rigInteractBtn.classList.toggle('is-available', Boolean(rigs.canInteract));
-        rigInteractBtn.classList.toggle(
-          'is-active',
-          Boolean(rigs.nearestRig && rigs.nearestRig.active)
-        );
+      if (chains) {
+        const {
+          hudTensionMetric,
+          hudTensionValue,
+          hudTensionFill,
+          disconnectChainBtn,
+        } = this.dom;
+
+        const pct = chains.tensionPercent || 0;
+        const levelKey = chains.isCritical
+          ? 'critical'
+          : chains.isWarning
+            ? 'warning'
+            : 'normal';
+
+        if (hudTensionMetric) {
+          hudTensionMetric.setAttribute('data-level', levelKey);
+        }
+        if (hudTensionValue) {
+          hudTensionValue.textContent = chains.hasActiveChain
+            ? chains.isWarning
+              ? `${pct}% !`
+              : `${pct}%`
+            : '0%';
+        }
+        if (hudTensionFill) {
+          hudTensionFill.style.width = `${chains.hasActiveChain ? pct : 0}%`;
+        }
+        if (disconnectChainBtn) {
+          disconnectChainBtn.disabled = !chains.hasActiveChain;
+        }
       }
     }
 

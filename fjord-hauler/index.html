@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 05 · Capstan Rigs</span>
+          <span class="footer-meta">Phase 06 · Anchor Chains</span>
         </footer>
       </section>
     </main>
@@ -170,7 +170,7 @@
 
         <div class="phase-notice">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Capstan rig interaction active — haul chains &amp; winching arrive in upcoming phases.</span>
+          <span>Anchor chain physics active — full hauling &amp; scoring arrive in upcoming phases.</span>
         </div>
 
         <div class="panel-actions-row">
@@ -211,6 +211,16 @@
               <span class="status-pill status-pill--locked hud-rig-status" id="hud-rig-status">Out of Range</span>
             </div>
           </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--tension" id="hud-tension-metric" data-level="normal">
+            <div class="hud-tension-header">
+              <span class="hud-label">CHAIN TENSION</span>
+              <strong class="hud-value tabular-nums hud-tension-value" id="hud-tension-value">0%</strong>
+            </div>
+            <div class="hud-tension-track" aria-hidden="true">
+              <div class="hud-tension-fill" id="hud-tension-fill" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
 
         <div class="hud-actions">
@@ -231,7 +241,8 @@
           <div class="tutorial-key-row"><kbd>W</kbd> / <kbd>↑</kbd> <span>Throttle Forward</span></div>
           <div class="tutorial-key-row"><kbd>S</kbd> / <kbd>↓</kbd> <span>Reverse Thrust</span></div>
           <div class="tutorial-key-row"><kbd>A D</kbd> / <kbd>← →</kbd> <span>Steer Port &amp; Starboard</span></div>
-          <div class="tutorial-key-row"><kbd>E</kbd> <span>Engage / Disengage Nearby Capstan Rig</span></div>
+          <div class="tutorial-key-row"><kbd>E</kbd> <span>Connect Chain to Nearby Rig</span></div>
+          <div class="tutorial-key-row"><kbd>X</kbd> <span>Disconnect Active Chain</span></div>
         </div>
         <p class="tutorial-touch-note">On touchscreens, use the on-screen helm pads below.</p>
         <button type="button" class="btn btn-primary btn-xs tutorial-btn" data-action="dismiss-tutorial">Got It</button>
@@ -249,7 +260,16 @@
 
         <div class="foundation-pill glass-chip">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span class="hud-hint-text"><kbd>W A S D</kbd> Helm · <kbd>E</kbd> Capstan Rig · <kbd>Esc</kbd> Pause</span>
+          <span class="hud-hint-text"><kbd>W A S D</kbd> Helm · <kbd>E</kbd> Connect · <kbd>X</kbd> Disconnect</span>
+          <button
+            id="btn-disconnect-chain"
+            type="button"
+            class="btn btn-secondary btn-xs"
+            data-action="disconnect-chain"
+            disabled
+          >
+            Disconnect Chain
+          </button>
           <button id="btn-complete-preview" type="button" class="btn btn-primary btn-xs" data-action="complete-level">
             Complete Level
           </button>
@@ -374,9 +394,10 @@
 
         <div class="controls-strip">
           <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> <span>Steer &amp; Throttle</span></div>
-          <div class="control-item"><kbd>E</kbd> <span>Engage Capstan Rig</span></div>
-          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause Channel</span></div>
-          <div class="control-item"><kbd>M</kbd> <span>Mute / Unmute Audio</span></div>
+          <div class="control-item"><kbd>E</kbd> <span>Connect Chain</span></div>
+          <div class="control-item"><kbd>X</kbd> <span>Disconnect Chain</span></div>
+          <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause</span></div>
+          <div class="control-item"><kbd>M</kbd> <span>Mute Audio</span></div>
         </div>
 
         <div class="panel-actions-row panel-actions-row--end">
@@ -452,6 +473,7 @@
   <script defer src="js/config.js"></script>
   <script defer src="js/barge.js"></script>
   <script defer src="js/capstan.js"></script>
+  <script defer src="js/chain.js"></script>
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>
