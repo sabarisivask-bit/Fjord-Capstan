@@ -221,9 +221,10 @@ body {
 }
 
 .glass-chip {
-  background: rgba(7, 24, 39, 0.68);
-  border: 1px solid var(--panel-border);
+  background: rgba(5, 19, 32, 0.78);
+  border: 1px solid rgba(121, 207, 229, 0.28);
   border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(2, 10, 18, 0.45);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
