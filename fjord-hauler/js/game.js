@@ -134,7 +134,7 @@
 
     /**
      * Play a subtle maritime glass chime for button feedback.
-     * @param {'click'|'locked'|'confirm'} [type]
+     * @param {'click'|'locked'|'confirm'|'complete'} [type]
      */
     playUiCue(type = 'click') {
       if (!this.settings.enabled) return;
@@ -155,20 +155,26 @@
           osc.type = 'sine';
           osc.frequency.setValueAtTime(520, now);
           osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+        } else if (type === 'complete') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.22);
         } else {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(640, now);
           osc.frequency.exponentialRampToValueAtTime(480, now + 0.07);
         }
 
+        const duration = type === 'complete' ? 0.26 : 0.16;
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
         osc.connect(gain);
         gain.connect(this.masterGain);
         osc.start(now);
-        osc.stop(now + 0.17);
+        osc.stop(now + duration + 0.01);
       } catch (_err) {
         // Ignore transient Web Audio errors.
       }
@@ -730,8 +736,10 @@
       };
 
       this.saveData = this.loadSaveData();
-      this.selectedLevelIndex = 0;
-      this.timerRemaining = CONFIG.levels[0].timeLimitSeconds;
+      this.selectedLevelIndex = this.getDefaultLevelIndex();
+      this.navigationOrigin = GAME_STATES.MENU;
+      this.lastCompletion = null;
+      this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
       this.score = 0;
 
       this.audio = new AudioManager(this.saveData.settings);
@@ -747,9 +755,18 @@
      * Load persisted settings & progression safely.
      */
     loadSaveData() {
+      const validIds = new Set(CONFIG.levels.map((lvl) => lvl.id));
+      const defaultUnlocked = CONFIG.levels
+        .filter((lvl) => lvl.unlockedByDefault)
+        .map((lvl) => lvl.id);
+      if (!defaultUnlocked.length) defaultUnlocked.push(1);
+
       const defaults = {
-        levelSelectUnlocked: false,
-        unlockedLevelIds: [1],
+        levelSelectUnlocked: true,
+        unlockedLevelIds: [...defaultUnlocked],
+        completedLevelIds: [],
+        gameCompleted: false,
+        bestScores: {},
         settings: {
           enabled: CONFIG.audio.enabledByDefault,
           masterVolume: CONFIG.audio.defaultMasterVolume,
@@ -763,11 +780,47 @@
         const raw = global.localStorage.getItem(CONFIG.game.storageKey);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
+
+        const unlockedSet = new Set(defaultUnlocked);
+        if (Array.isArray(parsed.unlockedLevelIds)) {
+          parsed.unlockedLevelIds.forEach((id) => {
+            const num = Number(id);
+            if (validIds.has(num)) unlockedSet.add(num);
+          });
+        }
+
+        const completedSet = new Set();
+        if (Array.isArray(parsed.completedLevelIds)) {
+          parsed.completedLevelIds.forEach((id) => {
+            const num = Number(id);
+            if (validIds.has(num)) {
+              completedSet.add(num);
+              unlockedSet.add(num);
+            }
+          });
+        }
+
+        const finalLevelId = CONFIG.levels[CONFIG.levels.length - 1].id;
+        const gameCompleted =
+          Boolean(parsed.gameCompleted) || completedSet.has(finalLevelId);
+
+        const bestScores = {};
+        if (parsed.bestScores && typeof parsed.bestScores === 'object') {
+          Object.entries(parsed.bestScores).forEach(([key, val]) => {
+            const numId = Number(key);
+            const scoreVal = Number(val);
+            if (validIds.has(numId) && Number.isFinite(scoreVal) && scoreVal >= 0) {
+              bestScores[numId] = Math.round(scoreVal);
+            }
+          });
+        }
+
         return {
-          levelSelectUnlocked: Boolean(parsed.levelSelectUnlocked),
-          unlockedLevelIds: Array.isArray(parsed.unlockedLevelIds) && parsed.unlockedLevelIds.length
-            ? parsed.unlockedLevelIds
-            : [1],
+          levelSelectUnlocked: true,
+          unlockedLevelIds: Array.from(unlockedSet).sort((a, b) => a - b),
+          completedLevelIds: Array.from(completedSet).sort((a, b) => a - b),
+          gameCompleted,
+          bestScores,
           settings: {
             ...defaults.settings,
             ...(parsed.settings || {}),
@@ -857,32 +910,90 @@
     }
 
     /**
+     * Pick the first unlocked uncompleted level, or fallback to the latest unlocked level.
+     * @returns {number}
+     */
+    getDefaultLevelIndex() {
+      const nextUncompletedIdx = CONFIG.levels.findIndex(
+        (lvl) => this.isLevelUnlocked(lvl.id) && !this.isLevelCompleted(lvl.id)
+      );
+      if (nextUncompletedIdx !== -1) return nextUncompletedIdx;
+
+      for (let i = CONFIG.levels.length - 1; i >= 0; i -= 1) {
+        if (this.isLevelUnlocked(CONFIG.levels[i].id)) return i;
+      }
+      return 0;
+    }
+
+    /**
      * Transition cleanly to a valid game state.
      * @param {string} nextState
+     * @param {{ origin?: string }} [options]
      */
-    setState(nextState) {
+    setState(nextState, options = {}) {
       if (!Object.values(GAME_STATES).includes(nextState)) {
         return false;
       }
 
-      const prev = this.state;
-      if (prev === nextState) return true;
+      if (nextState === GAME_STATES.READY || nextState === GAME_STATES.PLAYING) {
+        const activeLevel = this.getSelectedLevel();
+        if (!this.isLevelUnlocked(activeLevel.id)) {
+          return false;
+        }
+      }
 
-      this.state = nextState;
+      const prev = this.state;
 
       if (nextState === GAME_STATES.READY) {
+        if (
+          options.origin === GAME_STATES.LEVEL_SELECT ||
+          options.origin === GAME_STATES.MENU
+        ) {
+          this.navigationOrigin = options.origin;
+        } else if (prev === GAME_STATES.LEVEL_SELECT || prev === GAME_STATES.MENU) {
+          this.navigationOrigin = prev;
+        }
         const level = this.getSelectedLevel();
         this.timerRemaining = level.timeLimitSeconds;
         this.score = 0;
+      } else if (nextState === GAME_STATES.MENU) {
+        this.navigationOrigin = GAME_STATES.MENU;
       }
+
+      if (prev === nextState) return true;
+
+      this.state = nextState;
 
       this.emit('stateChange', {
         prev,
         next: nextState,
         level: this.getSelectedLevel(),
+        navigationOrigin: this.navigationOrigin,
+        completion: this.lastCompletion,
       });
       this.emit('hudUpdate', this.getHudSnapshot());
       return true;
+    }
+
+    /**
+     * Navigate cleanly back from sub-screens based on state & origin.
+     * @returns {boolean}
+     */
+    navigateBack() {
+      if (this.state === GAME_STATES.LEVEL_SELECT) {
+        return this.setState(GAME_STATES.MENU);
+      }
+      if (this.state === GAME_STATES.READY) {
+        const target =
+          this.navigationOrigin === GAME_STATES.LEVEL_SELECT
+            ? GAME_STATES.LEVEL_SELECT
+            : GAME_STATES.MENU;
+        return this.setState(target);
+      }
+      if (this.state === GAME_STATES.PAUSED) {
+        return this.setState(GAME_STATES.PLAYING);
+      }
+      return false;
     }
 
     selectLevel(levelId) {
@@ -894,6 +1005,102 @@
       this.timerRemaining = CONFIG.levels[idx].timeLimitSeconds;
       this.score = 0;
       return true;
+    }
+
+    /**
+     * Select an unlocked level and enter its READY briefing screen.
+     * Prevents launching locked levels.
+     * @param {number} levelId
+     * @param {string} [origin]
+     * @returns {boolean}
+     */
+    launchLevel(levelId, origin = GAME_STATES.LEVEL_SELECT) {
+      if (!this.selectLevel(levelId)) {
+        return false;
+      }
+      return this.setState(GAME_STATES.READY, { origin });
+    }
+
+    /**
+     * Record level completion, unlock the next level, and mark game completion on Level 5.
+     * @param {number} [levelId]
+     * @param {number} [achievedScore]
+     * @returns {object|null}
+     */
+    completeLevel(levelId = this.getSelectedLevel().id, achievedScore) {
+      const idx = CONFIG.levels.findIndex((lvl) => lvl.id === levelId);
+      if (idx === -1) return null;
+      if (!this.isLevelUnlocked(levelId)) return null;
+
+      const completedLevel = CONFIG.levels[idx];
+      const computedScore = Number.isFinite(achievedScore)
+        ? Math.max(0, Math.round(achievedScore))
+        : Math.round(
+            completedLevel.targetScore +
+              Math.max(0, this.timerRemaining) * 2
+          );
+
+      this.score = computedScore;
+
+      if (!this.saveData.completedLevelIds.includes(levelId)) {
+        this.saveData.completedLevelIds = [
+          ...this.saveData.completedLevelIds,
+          levelId,
+        ].sort((a, b) => a - b);
+      }
+
+      const prevBest = this.saveData.bestScores[levelId] || 0;
+      if (computedScore > prevBest) {
+        this.saveData.bestScores[levelId] = computedScore;
+      }
+
+      const nextLevel = CONFIG.levels[idx + 1] || null;
+      let newlyUnlockedLevel = null;
+      if (nextLevel && !this.saveData.unlockedLevelIds.includes(nextLevel.id)) {
+        this.saveData.unlockedLevelIds = [
+          ...this.saveData.unlockedLevelIds,
+          nextLevel.id,
+        ].sort((a, b) => a - b);
+        newlyUnlockedLevel = nextLevel;
+      }
+
+      const finalLevelId = CONFIG.levels[CONFIG.levels.length - 1].id;
+      if (levelId === finalLevelId) {
+        this.saveData.gameCompleted = true;
+      }
+
+      this.persistSaveData();
+      this.emit('progressChange', this.getProgress());
+
+      this.lastCompletion = {
+        completedLevel,
+        nextLevel,
+        newlyUnlockedLevel,
+        gameCompleted: this.saveData.gameCompleted,
+        score: computedScore,
+        timeRemaining: this.timerRemaining,
+      };
+
+      this.setState(GAME_STATES.LEVEL_COMPLETE);
+      return this.lastCompletion;
+    }
+
+    completeCurrentLevel() {
+      return this.completeLevel(this.getSelectedLevel().id);
+    }
+
+    resetProgress() {
+      const defaultUnlocked = CONFIG.levels
+        .filter((lvl) => lvl.unlockedByDefault)
+        .map((lvl) => lvl.id);
+      this.saveData.unlockedLevelIds = defaultUnlocked.length ? defaultUnlocked : [1];
+      this.saveData.completedLevelIds = [];
+      this.saveData.gameCompleted = false;
+      this.saveData.bestScores = {};
+      this.selectedLevelIndex = 0;
+      this.lastCompletion = null;
+      this.persistSaveData();
+      this.emit('progressChange', this.getProgress());
     }
 
     getSelectedLevel() {
@@ -908,10 +1115,22 @@
       return this.saveData.unlockedLevelIds.includes(levelId);
     }
 
+    isLevelCompleted(levelId) {
+      return this.saveData.completedLevelIds.includes(levelId);
+    }
+
+    isGameCompleted() {
+      return Boolean(this.saveData.gameCompleted);
+    }
+
     getProgress() {
       return {
         levelSelectUnlocked: this.saveData.levelSelectUnlocked,
         unlockedLevelIds: [...this.saveData.unlockedLevelIds],
+        completedLevelIds: [...this.saveData.completedLevelIds],
+        gameCompleted: Boolean(this.saveData.gameCompleted),
+        totalLevels: CONFIG.levels.length,
+        bestScores: { ...this.saveData.bestScores },
       };
     }
 

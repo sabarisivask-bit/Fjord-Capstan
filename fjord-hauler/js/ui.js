@@ -22,6 +22,161 @@
   }
 
   /**
+   * Build unique inline SVG glacier-themed artwork for each level card.
+   * @param {string} variant
+   * @returns {string}
+   */
+  function createLevelIllustrationSvg(variant) {
+    const scenes = {
+      'frozen-passage': `
+        <svg class="level-illustration-svg" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="fp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#04101B" />
+              <stop offset="65%" stop-color="#0D3652" />
+              <stop offset="100%" stop-color="#277996" />
+            </linearGradient>
+            <linearGradient id="fp-water" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0C5D78" />
+              <stop offset="100%" stop-color="#061D2F" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="86" fill="url(#fp-sky)" />
+          <circle cx="246" cy="28" r="10" fill="#EAF8FC" fill-opacity="0.22" />
+          <circle cx="249" cy="27" r="8" fill="#072236" />
+          <path d="M0 32 Q80 14 160 28 T320 22 L320 50 Q220 38 140 50 T0 44 Z" fill="#79CFE5" fill-opacity="0.12" />
+          <path d="M0 86 L0 36 L44 52 L84 26 L124 86 Z" fill="#0A273D" />
+          <path d="M84 26 L124 86 L96 86 L74 44 Z" fill="#BCE8F4" fill-opacity="0.34" />
+          <path d="M196 86 L236 28 L276 50 L320 32 L320 86 Z" fill="#092236" />
+          <path d="M236 28 L276 50 L248 64 L222 46 Z" fill="#EAF8FC" fill-opacity="0.3" />
+          <rect y="84" width="320" height="56" fill="url(#fp-water)" />
+          <path d="M132 84 L188 84 L224 140 L96 140 Z" fill="#79CFE5" fill-opacity="0.16" />
+          <ellipse cx="122" cy="110" rx="18" ry="4" fill="#EAF8FC" fill-opacity="0.28" />
+          <ellipse cx="198" cy="122" rx="24" ry="5" fill="#79CFE5" fill-opacity="0.24" />
+          <path d="M110 98 L128 98 M188 104 L208 104 M138 128 L182 128" stroke="#EAF8FC" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round" />
+        </svg>`,
+
+      'glacier-crossing': `
+        <svg class="level-illustration-svg" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="gc-sky" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#051321" />
+              <stop offset="100%" stop-color="#144D6B" />
+            </linearGradient>
+            <linearGradient id="gc-ice" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#EAF8FC" />
+              <stop offset="55%" stop-color="#79CFE5" />
+              <stop offset="100%" stop-color="#0E5B78" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="88" fill="url(#gc-sky)" />
+          <path d="M0 16 L66 10 L108 42 L134 88 L0 88 Z" fill="url(#gc-ice)" fill-opacity="0.88" />
+          <path d="M66 10 L82 88 L46 88 L36 36 Z" fill="#0B435C" fill-opacity="0.48" />
+          <path d="M214 88 L252 38 L290 52 L320 26 L320 88 Z" fill="#0A283F" />
+          <path d="M252 38 L290 52 L264 68 L238 56 Z" fill="#79CFE5" fill-opacity="0.42" />
+          <rect y="86" width="320" height="54" fill="#07314A" />
+          <polygon points="78,108 122,102 134,114 96,120 72,114" fill="#EAF8FC" fill-opacity="0.82" />
+          <polygon points="72,114 96,120 134,114 134,119 96,125 72,119" fill="#4B9EB8" />
+          <polygon points="184,96 220,93 232,101 196,105" fill="#BCE8F4" fill-opacity="0.72" />
+          <polygon points="148,124 196,119 212,130 162,134" fill="#EAF8FC" fill-opacity="0.68" />
+        </svg>`,
+
+      'stormy-fjord': `
+        <svg class="level-illustration-svg" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="sf-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#030B14" />
+              <stop offset="60%" stop-color="#0B273D" />
+              <stop offset="100%" stop-color="#1A5570" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="90" fill="url(#sf-sky)" />
+          <path d="M0 24 Q60 10 120 24 T240 20 T320 28 L320 0 L0 0 Z" fill="#79CFE5" fill-opacity="0.1" />
+          <path d="M0 88 L36 40 L74 62 L118 28 L158 88 Z" fill="#061929" />
+          <path d="M180 88 L226 32 L268 58 L320 24 L320 88 Z" fill="#051624" />
+          <rect y="84" width="320" height="56" fill="#062B41" />
+          <path d="M0 96 Q26 86 52 96 T104 96 T156 96 T208 96 T260 96 T320 96 L320 140 L0 140 Z" fill="#094661" />
+          <path d="M0 112 Q32 98 64 112 T128 112 T192 112 T256 112 T320 112 L320 140 L0 140 Z" fill="#073149" />
+          <path d="M18 106 Q36 99 54 106 M140 108 Q162 100 184 108 M236 120 Q262 111 288 120" stroke="#EAF8FC" stroke-opacity="0.55" stroke-width="1.8" fill="none" stroke-linecap="round" />
+          <g stroke="#EAF8FC" stroke-opacity="0.32" stroke-width="1.1" stroke-linecap="round">
+            <line x1="42" y1="14" x2="24" y2="38" />
+            <line x1="98" y1="20" x2="78" y2="48" />
+            <line x1="168" y1="12" x2="148" y2="42" />
+            <line x1="234" y1="18" x2="212" y2="48" />
+            <line x1="286" y1="26" x2="266" y2="54" />
+          </g>
+        </svg>`,
+
+      'iceberg-maze': `
+        <svg class="level-illustration-svg" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="im-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#051320" />
+              <stop offset="100%" stop-color="#17526E" />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="82" fill="url(#im-sky)" />
+          <rect y="80" width="320" height="60" fill="#07334B" />
+          <polygon points="18,96 48,34 80,96" fill="#BCE8F4" fill-opacity="0.72" />
+          <polygon points="48,34 80,96 58,96" fill="#3E8CA6" />
+          <polygon points="116,92 146,24 184,92" fill="#EAF8FC" fill-opacity="0.88" />
+          <polygon points="146,24 184,92 156,92" fill="#5DB2CB" />
+          <polygon points="234,96 266,30 302,96" fill="#BCE8F4" fill-opacity="0.78" />
+          <polygon points="266,30 302,96 276,96" fill="#2B7591" />
+          <polygon points="62,126 98,66 132,126" fill="#EAF8FC" fill-opacity="0.82" />
+          <polygon points="98,66 132,126 106,126" fill="#4B9EB8" />
+          <polygon points="182,128 214,72 252,128" fill="#D5F3FA" fill-opacity="0.8" />
+          <polygon points="214,72 252,128 224,128" fill="#37849E" />
+          <rect y="118" width="320" height="22" fill="#04192A" fill-opacity="0.45" />
+        </svg>`,
+
+      'final-haul': `
+        <svg class="level-illustration-svg" viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="fh-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#030A13" />
+              <stop offset="55%" stop-color="#0A2740" />
+              <stop offset="100%" stop-color="#125573" />
+            </linearGradient>
+            <radialGradient id="fh-beacon" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#EAF8FC" stop-opacity="0.95" />
+              <stop offset="35%" stop-color="#79CFE5" stop-opacity="0.48" />
+              <stop offset="100%" stop-color="#79CFE5" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <rect width="320" height="88" fill="url(#fh-sky)" />
+          <path d="M12 22 C72 6 124 38 188 18 C242 2 282 28 314 14 L314 48 C258 58 206 30 148 48 C92 62 46 38 12 52 Z" fill="#79CFE5" fill-opacity="0.22" />
+          <path d="M0 88 L0 26 L56 48 L104 16 L138 88 Z" fill="#061829" />
+          <path d="M104 16 L138 88 L110 88 L92 38 Z" fill="#79CFE5" fill-opacity="0.34" />
+          <path d="M182 88 L218 20 L264 46 L320 22 L320 88 Z" fill="#051422" />
+          <path d="M218 20 L264 46 L232 62 L204 42 Z" fill="#EAF8FC" fill-opacity="0.28" />
+          <rect x="155" y="56" width="10" height="30" fill="#103652" />
+          <circle cx="160" cy="54" r="24" fill="url(#fh-beacon)" />
+          <circle cx="160" cy="54" r="3.2" fill="#EAF8FC" />
+          <rect y="86" width="320" height="54" fill="#05253A" />
+          <path d="M148 86 L172 86 L204 140 L116 140 Z" fill="#79CFE5" fill-opacity="0.2" />
+          <path d="M134 106 L186 106 M124 122 L196 122" stroke="#EAF8FC" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round" />
+        </svg>`,
+    };
+
+    return scenes[variant] || scenes['frozen-passage'];
+  }
+
+  /**
+   * Build 5-segment difficulty meter markup.
+   * @param {number} tier
+   * @returns {string}
+   */
+  function createDifficultyPips(tier) {
+    const safeTier = Math.max(1, Math.min(5, Number(tier) || 1));
+    let html = '<span class="difficulty-pips" aria-hidden="true">';
+    for (let i = 1; i <= 5; i += 1) {
+      html += `<span class="difficulty-pip${i <= safeTier ? ' is-filled' : ''}"></span>`;
+    }
+    html += '</span>';
+    return html;
+  }
+  /**
    * Format integer score values with locale-safe separators or zero-padded HUD display.
    * @param {number} value
    * @param {boolean} [padHud]
@@ -62,6 +217,10 @@
         levelSelectBtn: document.getElementById('btn-level-select'),
         levelSelectBadge: document.getElementById('level-select-badge'),
         levelCardsGrid: document.getElementById('level-cards-grid'),
+        levelProgressText: document.getElementById('level-progress-text'),
+        levelProgressFill: document.getElementById('level-progress-fill'),
+        levelProgressBar: document.getElementById('level-progress-bar'),
+        expeditionCompleteBadge: document.getElementById('expedition-complete-badge'),
         soundButtons: Array.from(document.querySelectorAll('[data-action="toggle-sound"]')),
 
         readyCode: document.getElementById('ready-channel-code'),
@@ -71,6 +230,14 @@
         readyTime: document.getElementById('ready-time'),
         readyBarges: document.getElementById('ready-barges'),
         readyTarget: document.getElementById('ready-target'),
+        readyBackBtn: document.getElementById('btn-ready-back'),
+
+        completeEyebrow: document.getElementById('complete-eyebrow'),
+        completeTitle: document.getElementById('complete-title'),
+        completeSubtitle: document.getElementById('complete-subtitle'),
+        completeScore: document.getElementById('complete-score'),
+        completeTime: document.getElementById('complete-time'),
+        nextLevelBtn: document.getElementById('btn-next-level'),
 
         hudChannel: document.getElementById('hud-channel'),
         hudTimer: document.getElementById('hud-timer'),
@@ -116,6 +283,19 @@
     }
 
     /**
+     * Centralized screen navigation helper to avoid duplicate transition logic.
+     * @param {string} state
+     * @param {{ origin?: string }} [options]
+     */
+    navigateTo(state, options) {
+      this.closeModal();
+      if (state === GAME_STATES.LEVEL_SELECT) {
+        this.renderLevelCards();
+      }
+      this.engine.setState(state, options);
+    }
+
+    /**
      * Dispatch UI actions cleanly to engine state transitions or modal handlers.
      * @param {string} action
      * @param {HTMLElement} trigger
@@ -124,30 +304,28 @@
       switch (action) {
         case 'play':
           this.engine.audio.playUiCue('confirm');
-          this.engine.setState(GAME_STATES.READY);
+          this.navigateTo(GAME_STATES.READY, { origin: GAME_STATES.MENU });
           break;
 
         case 'level-select':
-          if (!this.engine.isLevelSelectUnlocked()) {
-            this.engine.audio.playUiCue('locked');
-            this.triggerLockedFeedback(trigger);
-            this.showToast('Level Selection is locked. Complete Channel 01 to unlock.');
-            return;
-          }
           this.engine.audio.playUiCue('click');
-          this.renderLevelCards();
-          this.engine.setState(GAME_STATES.LEVEL_SELECT);
+          this.navigateTo(GAME_STATES.LEVEL_SELECT);
           break;
 
         case 'select-level': {
           const levelId = Number(trigger.getAttribute('data-level-id'));
-          if (this.engine.selectLevel(levelId)) {
+          this.closeModal();
+          if (this.engine.launchLevel(levelId, GAME_STATES.LEVEL_SELECT)) {
             this.engine.audio.playUiCue('confirm');
-            this.engine.setState(GAME_STATES.READY);
           } else {
-            this.engine.audio.playUiCue('locked');
-            this.showToast('This channel is still frozen. Clear earlier channels first.');
+            this.handleLockedLevelFeedback(levelId, trigger);
           }
+          break;
+        }
+
+        case 'locked-level': {
+          const levelId = Number(trigger.getAttribute('data-level-id'));
+          this.handleLockedLevelFeedback(levelId, trigger);
           break;
         }
 
@@ -180,46 +358,66 @@
 
         case 'start-playing':
           this.engine.audio.playUiCue('confirm');
-          this.engine.setState(GAME_STATES.PLAYING);
+          this.navigateTo(GAME_STATES.PLAYING);
           break;
+
+        case 'complete-level': {
+          const summary = this.engine.completeCurrentLevel();
+          if (summary) {
+            this.engine.audio.playUiCue('complete');
+          }
+          break;
+        }
 
         case 'pause':
           this.engine.audio.playUiCue('click');
-          this.engine.setState(GAME_STATES.PAUSED);
+          this.navigateTo(GAME_STATES.PAUSED);
           break;
 
         case 'resume':
           this.engine.audio.playUiCue('confirm');
-          this.engine.setState(GAME_STATES.PLAYING);
+          this.navigateTo(GAME_STATES.PLAYING);
           break;
 
         case 'restart':
           this.engine.audio.playUiCue('click');
-          this.engine.setState(GAME_STATES.READY);
+          this.navigateTo(GAME_STATES.READY);
           break;
 
         case 'next-level': {
           const current = this.engine.getSelectedLevel();
           const nextId = current.id + 1;
-          if (this.engine.selectLevel(nextId)) {
+          if (this.engine.launchLevel(nextId, GAME_STATES.LEVEL_SELECT)) {
             this.engine.audio.playUiCue('confirm');
-            this.engine.setState(GAME_STATES.READY);
           } else {
             this.engine.audio.playUiCue('click');
-            this.engine.setState(GAME_STATES.MENU);
+            this.navigateTo(GAME_STATES.LEVEL_SELECT);
           }
           break;
         }
 
-        case 'back-menu':
+        case 'back':
           this.engine.audio.playUiCue('click');
           this.closeModal();
-          this.engine.setState(GAME_STATES.MENU);
+          this.engine.navigateBack();
+          break;
+
+        case 'back-menu':
+          this.engine.audio.playUiCue('click');
+          this.navigateTo(GAME_STATES.MENU);
           break;
 
         default:
           break;
       }
+    }
+
+    handleLockedLevelFeedback(levelId, trigger) {
+      this.engine.audio.playUiCue('locked');
+      const card = trigger.closest('.level-card') || trigger;
+      this.triggerLockedFeedback(card);
+      const prevLevel = Math.max(1, (Number(levelId) || 2) - 1);
+      this.showToast(`Level ${levelId} is locked. Complete Level ${prevLevel} to unlock.`);
     }
 
     bindSettingsControls() {
@@ -268,13 +466,12 @@
 
           if (this.engine.state === GAME_STATES.PLAYING) {
             this.engine.setState(GAME_STATES.PAUSED);
-          } else if (this.engine.state === GAME_STATES.PAUSED) {
-            this.engine.setState(GAME_STATES.PLAYING);
           } else if (
+            this.engine.state === GAME_STATES.PAUSED ||
             this.engine.state === GAME_STATES.READY ||
             this.engine.state === GAME_STATES.LEVEL_SELECT
           ) {
-            this.engine.setState(GAME_STATES.MENU);
+            this.engine.navigateBack();
           }
         } else if (event.key === 'p' || event.key === 'P') {
           if (this.activeModal) return;
@@ -291,8 +488,8 @@
     }
 
     bindEngineEvents() {
-      this.engine.on('stateChange', ({ next, level }) => {
-        this.syncScreenState(next, level);
+      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion }) => {
+        this.syncScreenState(next, level, navigationOrigin, completion);
       });
 
       this.engine.on('settingsChange', (settings) => {
@@ -308,7 +505,7 @@
       });
     }
 
-    syncScreenState(state, level) {
+    syncScreenState(state, level, navigationOrigin, completion) {
       this.appShell.setAttribute('data-state', state);
 
       Object.entries(this.screens).forEach(([screenState, element]) => {
@@ -327,19 +524,64 @@
         element.classList.toggle('ui-screen--active', shouldShow);
       });
 
-      if (state === GAME_STATES.READY && level) {
-        this.populateReadyBriefing(level);
+      if (state === GAME_STATES.LEVEL_SELECT) {
+        this.renderLevelCards();
+      } else if (state === GAME_STATES.READY && level) {
+        this.populateReadyBriefing(level, navigationOrigin);
+      } else if (state === GAME_STATES.LEVEL_COMPLETE) {
+        this.populateLevelComplete(completion, level);
       }
     }
 
-    populateReadyBriefing(level) {
-      this.dom.readyCode.textContent = level.code;
+    populateReadyBriefing(level, navigationOrigin) {
+      this.dom.readyCode.textContent = `LEVEL ${level.numberLabel} · ${level.code}`;
       this.dom.readyName.textContent = level.name;
       this.dom.readyDesc.textContent = level.subtitle;
       this.dom.readyDifficulty.textContent = level.difficulty;
       this.dom.readyTime.textContent = formatClock(level.timeLimitSeconds);
       this.dom.readyBarges.textContent = String(level.bargeCount);
       this.dom.readyTarget.textContent = formatScore(level.targetScore);
+
+      if (this.dom.readyBackBtn) {
+        this.dom.readyBackBtn.textContent =
+          navigationOrigin === GAME_STATES.LEVEL_SELECT
+            ? '← Level Selection'
+            : '← Main Menu';
+      }
+    }
+
+    populateLevelComplete(completion, fallbackLevel) {
+      const level = (completion && completion.completedLevel) || fallbackLevel;
+      const gameCompleted = completion ? completion.gameCompleted : this.engine.isGameCompleted();
+      const score = completion ? completion.score : this.engine.score;
+      const timeRemaining = completion ? completion.timeRemaining : this.engine.timerRemaining;
+      const nextLevel = completion ? completion.nextLevel : null;
+
+      if (this.dom.completeScore) {
+        this.dom.completeScore.textContent = formatScore(score);
+      }
+      if (this.dom.completeTime) {
+        this.dom.completeTime.textContent = formatClock(timeRemaining);
+      }
+
+      if (gameCompleted && level && level.id === CONFIG.levels[CONFIG.levels.length - 1].id) {
+        this.dom.completeEyebrow.textContent = 'EXPEDITION COMPLETE';
+        this.dom.completeTitle.textContent = 'All 5 Channels Mastered';
+        this.dom.completeSubtitle.textContent =
+          'You conquered The Final Haul and completed Fjord Hauler!';
+      } else {
+        this.dom.completeEyebrow.textContent = 'BERTH SECURED';
+        this.dom.completeTitle.textContent = level
+          ? `Level ${level.numberLabel} Cleared`
+          : 'Channel Cleared';
+        this.dom.completeSubtitle.textContent = nextLevel
+          ? `Level ${nextLevel.numberLabel} unlocked: ${nextLevel.name}.`
+          : 'Cargo delivered safely through the ice.';
+      }
+
+      if (this.dom.nextLevelBtn) {
+        this.dom.nextLevelBtn.hidden = !nextLevel;
+      }
     }
 
     syncHud(snapshot) {
@@ -350,20 +592,54 @@
     }
 
     syncProgressUI(progress) {
-      const unlocked = Boolean(progress.levelSelectUnlocked);
-      const { levelSelectBtn, levelSelectBadge } = this.dom;
+      const total = progress.totalLevels || CONFIG.levels.length;
+      const unlockedCount = progress.unlockedLevelIds.length;
+      const completedCount = (progress.completedLevelIds || []).length;
+      const gameCompleted = Boolean(progress.gameCompleted);
 
-      levelSelectBtn.classList.toggle('btn-locked', !unlocked);
-      levelSelectBtn.setAttribute('aria-disabled', unlocked ? 'false' : 'true');
+      const {
+        levelSelectBtn,
+        levelSelectBadge,
+        levelProgressText,
+        levelProgressFill,
+        levelProgressBar,
+        expeditionCompleteBadge,
+      } = this.dom;
 
-      if (unlocked) {
-        levelSelectBadge.textContent = `${progress.unlockedLevelIds.length}/${CONFIG.levels.length} Open`;
-        levelSelectBadge.classList.remove('status-pill--locked');
-        levelSelectBadge.classList.add('status-pill--unlocked');
-      } else {
-        levelSelectBadge.textContent = 'Locked';
-        levelSelectBadge.classList.add('status-pill--locked');
-        levelSelectBadge.classList.remove('status-pill--unlocked');
+      if (levelSelectBtn && levelSelectBadge) {
+        levelSelectBtn.classList.remove('btn-locked');
+        levelSelectBtn.setAttribute('aria-disabled', 'false');
+
+        if (gameCompleted) {
+          levelSelectBadge.textContent = `${total}/${total} Complete`;
+          levelSelectBadge.classList.remove('status-pill--locked', 'status-pill--unlocked');
+          levelSelectBadge.classList.add('status-pill--completed');
+        } else {
+          levelSelectBadge.textContent = `${unlockedCount}/${total} Open`;
+          levelSelectBadge.classList.remove('status-pill--locked', 'status-pill--completed');
+          levelSelectBadge.classList.add('status-pill--unlocked');
+        }
+      }
+
+      if (levelProgressText) {
+        levelProgressText.textContent = `${unlockedCount} / ${total} Channels Unlocked · ${completedCount} / ${total} Completed`;
+      }
+
+      if (levelProgressFill) {
+        const pct = Math.round((completedCount / total) * 100);
+        levelProgressFill.style.width = `${pct}%`;
+      }
+
+      if (levelProgressBar) {
+        levelProgressBar.setAttribute('aria-valuenow', String(completedCount));
+      }
+
+      if (expeditionCompleteBadge) {
+        expeditionCompleteBadge.hidden = !gameCompleted;
+      }
+
+      if (this.engine.state === GAME_STATES.LEVEL_SELECT) {
+        this.renderLevelCards();
       }
     }
 
@@ -404,28 +680,83 @@
 
       CONFIG.levels.forEach((level) => {
         const unlocked = this.engine.isLevelUnlocked(level.id);
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.className = 'level-card';
+        const completed = this.engine.isLevelCompleted(level.id);
+
+        const card = document.createElement('article');
+        card.className = `level-card ${
+          unlocked ? 'level-card--unlocked' : 'level-card--locked'
+        }${completed ? ' level-card--completed' : ''}`;
         card.setAttribute('role', 'listitem');
-        card.setAttribute('data-action', 'select-level');
         card.setAttribute('data-level-id', String(level.id));
-        card.disabled = !unlocked;
+        if (!unlocked) {
+          card.setAttribute('data-action', 'locked-level');
+        }
+
+        const statusClass = completed
+          ? 'status-pill--completed'
+          : unlocked
+            ? 'status-pill--unlocked'
+            : 'status-pill--locked';
+        const statusLabel = completed ? 'Completed' : unlocked ? 'Unlocked' : 'Locked';
+
+        const lockIconSvg = `
+          <svg class="status-pill-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="3.2" y="7.2" width="9.6" height="6.4" rx="1.6" stroke="currentColor" stroke-width="1.4" />
+            <path d="M5.5 7.2V5.3C5.5 3.92 6.62 2.8 8 2.8C9.38 2.8 10.5 3.92 10.5 5.3V7.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+          </svg>`;
+        const checkIconSvg = `
+          <svg class="status-pill-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M3.5 8.2L6.5 11.2L12.5 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>`;
+
+        const statusIcon = completed ? checkIconSvg : !unlocked ? lockIconSvg : '';
+
+        const actionMarkup = unlocked
+          ? `<button type="button" class="btn btn-primary btn-sm level-play-btn" data-action="select-level" data-level-id="${level.id}" aria-label="Play Level ${level.id}: ${level.name}">
+               <span>Play</span>
+               <span class="btn-arrow" aria-hidden="true">→</span>
+             </button>`
+          : `<button type="button" class="btn btn-locked btn-sm level-locked-btn" data-action="locked-level" data-level-id="${level.id}" aria-disabled="true" aria-label="Level ${level.id} ${level.name} is locked">
+               ${lockIconSvg}
+               <span>Locked</span>
+             </button>`;
 
         card.innerHTML = `
-          <div>
+          <div class="level-card-visual">
+            ${createLevelIllustrationSvg(level.illustration)}
+            <div class="level-card-scrim" aria-hidden="true"></div>
             <div class="level-card-top">
-              <span class="level-code">${level.code}</span>
-              <span class="status-pill ${unlocked ? 'status-pill--unlocked' : 'status-pill--locked'}">
-                ${unlocked ? level.difficulty : 'Locked'}
+              <span class="level-number-badge">LEVEL ${level.numberLabel}</span>
+              <span class="status-pill ${statusClass}">
+                ${statusIcon}
+                <span>${statusLabel}</span>
               </span>
             </div>
+            ${
+              !unlocked
+                ? `<div class="level-lock-overlay" aria-hidden="true">
+                     <span class="level-lock-emblem">${lockIconSvg}</span>
+                   </div>`
+                : ''
+            }
+          </div>
+
+          <div class="level-card-body">
             <h3 class="level-name">${level.name}</h3>
+            <div class="level-difficulty-row" aria-label="Difficulty: ${level.difficulty}, tier ${level.difficultyTier} of 5">
+              ${createDifficultyPips(level.difficultyTier)}
+              <span class="level-difficulty-label">${level.difficulty}</span>
+            </div>
             <p class="level-desc">${level.subtitle}</p>
           </div>
-          <div class="level-meta">
-            <span>${formatClock(level.timeLimitSeconds)}</span>
-            <span>${level.bargeCount} ${level.bargeCount === 1 ? 'Barge' : 'Barges'}</span>
+
+          <div class="level-card-footer">
+            <div class="level-meta">
+              <span>${formatClock(level.timeLimitSeconds)}</span>
+              <span>•</span>
+              <span>${level.bargeCount} ${level.bargeCount === 1 ? 'Barge' : 'Barges'}</span>
+            </div>
+            ${actionMarkup}
           </div>
         `;
 
