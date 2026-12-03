@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 03 · Arctic Scene</span>
+          <span class="footer-meta">Phase 04 · Barge Helm</span>
         </footer>
       </section>
     </main>
@@ -170,7 +170,7 @@
 
         <div class="phase-notice">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Arctic scene &amp; barge preview active — capstan towing mechanics arrive in upcoming phases.</span>
+          <span>Helm controls active — capstan chains &amp; hauling arrive in upcoming phases.</span>
         </div>
 
         <div class="panel-actions-row">
@@ -212,12 +212,46 @@
         </div>
       </div>
 
-      <div class="hud-bottom-bar">
+      <!-- First-time Control Tutorial (dismissed automatically after moving or on click) -->
+      <aside id="control-tutorial" class="control-tutorial glass-panel" aria-label="Barge Control Tutorial" hidden>
+        <div class="tutorial-header">
+          <span class="eyebrow-tag">HELM BRIEFING</span>
+          <button type="button" class="icon-close-btn tutorial-close-btn" data-action="dismiss-tutorial" aria-label="Dismiss control tutorial">✕</button>
+        </div>
+        <p class="tutorial-title">Steer Your Cargo Barge</p>
+        <div class="tutorial-keys">
+          <div class="tutorial-key-row"><kbd>W</kbd> / <kbd>↑</kbd> <span>Throttle Forward</span></div>
+          <div class="tutorial-key-row"><kbd>S</kbd> / <kbd>↓</kbd> <span>Reverse Thrust</span></div>
+          <div class="tutorial-key-row"><kbd>A D</kbd> / <kbd>← →</kbd> <span>Steer Port &amp; Starboard</span></div>
+        </div>
+        <p class="tutorial-touch-note">On touchscreens, use the on-screen helm pads below.</p>
+        <button type="button" class="btn btn-primary btn-xs tutorial-btn" data-action="dismiss-tutorial">Got It</button>
+      </aside>
+
+      <div id="touch-helm-controls" class="hud-bottom-bar">
+        <div class="touch-helm-cluster touch-helm-cluster--steer" role="group" aria-label="Steering Controls">
+          <button type="button" class="helm-btn" data-control="left" aria-label="Steer Left" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6L9 12L15 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="helm-btn" data-control="right" aria-label="Steer Right" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
         <div class="foundation-pill glass-chip">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Channel Preview · Press <kbd>Esc</kbd> or <kbd>P</kbd> to Pause</span>
+          <span class="hud-hint-text"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Helm · <kbd>Esc</kbd> Pause</span>
           <button id="btn-complete-preview" type="button" class="btn btn-primary btn-xs" data-action="complete-level">
             Complete Level
+          </button>
+        </div>
+
+        <div class="touch-helm-cluster touch-helm-cluster--throttle" role="group" aria-label="Throttle Controls">
+          <button type="button" class="helm-btn" data-control="backward" aria-label="Move Backward" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="helm-btn helm-btn--primary" data-control="forward" aria-label="Move Forward" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 15L12 9L18 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
       </div>
@@ -398,6 +432,7 @@
   <script defer src="js/config.js"></script>
   <script defer src="js/barge.js"></script>
   <script defer src="js/environment.js"></script>
+  <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/ui.js"></script>
   <script defer src="js/main.js"></script>

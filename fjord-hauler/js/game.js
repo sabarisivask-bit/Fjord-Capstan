@@ -7,7 +7,8 @@
   'use strict';
 
   const FjordHauler = (global.FjordHauler = global.FjordHauler || {});
-  const { CONFIG, GAME_STATES, ArcticSceneRenderer } = FjordHauler;
+  const { CONFIG, GAME_STATES, ArcticSceneRenderer, InputController, BargeController } =
+    FjordHauler;
 
   /**
    * Clamp a numeric value within [min, max].
@@ -190,9 +191,13 @@
       this.score = 0;
 
       this.audio = new AudioManager(this.saveData.settings);
+      this.input = new InputController();
+      this.barge = new BargeController();
+      this.barge.resetForLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
+      this.modalOpen = false;
 
       this.rafId = null;
       this.lastTimestamp = 0;
@@ -214,6 +219,7 @@
         unlockedLevelIds: [...defaultUnlocked],
         completedLevelIds: [],
         gameCompleted: false,
+        controlTutorialSeen: false,
         bestScores: {},
         settings: {
           enabled: CONFIG.audio.enabledByDefault,
@@ -268,6 +274,7 @@
           unlockedLevelIds: Array.from(unlockedSet).sort((a, b) => a - b),
           completedLevelIds: Array.from(completedSet).sort((a, b) => a - b),
           gameCompleted,
+          controlTutorialSeen: Boolean(parsed.controlTutorialSeen),
           bestScores,
           settings: {
             ...defaults.settings,
@@ -329,7 +336,7 @@
         const dt = clamp(rawDt, 0, CONFIG.canvas.maxDeltaSeconds);
 
         this.update(dt);
-        this.renderer.render(this.state);
+        this.renderer.render(this.state, this.barge.getSnapshot());
         this.rafId = global.requestAnimationFrame(tick);
       };
 
@@ -348,12 +355,39 @@
 
     update(dt) {
       const envScale = this.state === GAME_STATES.PAUSED ? 0.25 : 1;
-      this.renderer.update(dt * envScale, this.state);
 
-      // Phase 01: HUD preview gently ticks timer only when PLAYING; full gameplay arrives in later phases.
       if (this.state === GAME_STATES.PLAYING) {
+        this.barge.update(
+          dt,
+          this.input.getAxes(),
+          this.getSelectedLevel(),
+          this.renderer.elapsed
+        );
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
         this.emit('hudUpdate', this.getHudSnapshot());
+      }
+
+      this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());
+    }
+
+    syncInputActivation() {
+      const canControl = this.state === GAME_STATES.PLAYING && !this.modalOpen;
+      this.input.setActive(canControl);
+    }
+
+    setModalOpen(isOpen) {
+      this.modalOpen = Boolean(isOpen);
+      this.syncInputActivation();
+    }
+
+    hasSeenControlTutorial() {
+      return Boolean(this.saveData.controlTutorialSeen);
+    }
+
+    markControlTutorialSeen() {
+      if (!this.saveData.controlTutorialSeen) {
+        this.saveData.controlTutorialSeen = true;
+        this.persistSaveData();
       }
     }
 
@@ -404,13 +438,18 @@
         const level = this.getSelectedLevel();
         this.timerRemaining = level.timeLimitSeconds;
         this.score = 0;
+        this.barge.resetForLevel(level);
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
       }
 
-      if (prev === nextState) return true;
+      if (prev === nextState) {
+        this.syncInputActivation();
+        return true;
+      }
 
       this.state = nextState;
+      this.syncInputActivation();
 
       this.emit('stateChange', {
         prev,
@@ -452,6 +491,7 @@
       this.selectedLevelIndex = idx;
       this.timerRemaining = CONFIG.levels[idx].timeLimitSeconds;
       this.score = 0;
+      this.barge.resetForLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
       return true;
     }
@@ -548,6 +588,7 @@
       this.saveData.bestScores = {};
       this.selectedLevelIndex = 0;
       this.lastCompletion = null;
+      this.barge.resetForLevel(this.getSelectedLevel());
       this.renderer.setLevel(this.getSelectedLevel());
       this.persistSaveData();
       this.emit('progressChange', this.getProgress());

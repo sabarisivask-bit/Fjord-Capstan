@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.3.0',
-      phase: 'Phase 03 — Arctic Environment & Barge Scene',
+      version: '0.4.0',
+      phase: 'Phase 04 — Player & Barge Control System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 

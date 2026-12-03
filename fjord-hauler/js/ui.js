@@ -242,6 +242,8 @@
         hudChannel: document.getElementById('hud-channel'),
         hudTimer: document.getElementById('hud-timer'),
         hudScore: document.getElementById('hud-score'),
+        controlTutorial: document.getElementById('control-tutorial'),
+        touchHelmControls: document.getElementById('touch-helm-controls'),
 
         settingSoundEnabled: document.getElementById('setting-sound-enabled'),
         settingAmbientVolume: document.getElementById('setting-ambient-volume'),
@@ -253,6 +255,9 @@
     }
 
     init() {
+      this.tutorialDismissTimer = null;
+      this.engine.input.init(this.dom.touchHelmControls);
+      this.engine.input.setOnFirstInput(() => this.handleFirstControlInput());
       this.bindActionDelegation();
       this.bindSettingsControls();
       this.bindKeyboardShortcuts();
@@ -359,6 +364,11 @@
         case 'start-playing':
           this.engine.audio.playUiCue('confirm');
           this.navigateTo(GAME_STATES.PLAYING);
+          break;
+
+        case 'dismiss-tutorial':
+          this.engine.audio.playUiCue('click');
+          this.dismissControlTutorial(true);
           break;
 
         case 'complete-level': {
@@ -528,8 +538,43 @@
         this.renderLevelCards();
       } else if (state === GAME_STATES.READY && level) {
         this.populateReadyBriefing(level, navigationOrigin);
+      } else if (state === GAME_STATES.PLAYING) {
+        this.syncControlTutorial();
       } else if (state === GAME_STATES.LEVEL_COMPLETE) {
         this.populateLevelComplete(completion, level);
+      }
+
+      if (state !== GAME_STATES.PLAYING && this.dom.controlTutorial) {
+        this.dom.controlTutorial.hidden = true;
+      }
+    }
+
+    syncControlTutorial() {
+      const tutorial = this.dom.controlTutorial;
+      if (!tutorial) return;
+      tutorial.hidden = this.engine.hasSeenControlTutorial();
+    }
+
+    handleFirstControlInput() {
+      const tutorial = this.dom.controlTutorial;
+      if (!tutorial || tutorial.hidden || this.tutorialDismissTimer) return;
+
+      this.tutorialDismissTimer = global.setTimeout(() => {
+        this.tutorialDismissTimer = null;
+        this.dismissControlTutorial(true);
+      }, 2800);
+    }
+
+    dismissControlTutorial(persist = true) {
+      if (this.tutorialDismissTimer) {
+        global.clearTimeout(this.tutorialDismissTimer);
+        this.tutorialDismissTimer = null;
+      }
+      if (this.dom.controlTutorial) {
+        this.dom.controlTutorial.hidden = true;
+      }
+      if (persist) {
+        this.engine.markControlTutorialSeen();
       }
     }
 
@@ -769,6 +814,7 @@
       this.closeModal();
       this.activeModal = modalElement;
       modalElement.hidden = false;
+      this.engine.setModalOpen(true);
 
       const focusTarget = modalElement.querySelector('button, input, select');
       if (focusTarget) {
@@ -780,6 +826,7 @@
       if (!this.activeModal) return;
       this.activeModal.hidden = true;
       this.activeModal = null;
+      this.engine.setModalOpen(false);
     }
 
     triggerLockedFeedback(button) {

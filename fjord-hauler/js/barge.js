@@ -1,7 +1,8 @@
 /**
  * Fjord Hauler - Reusable 2D Arctic Cargo Barge Sprite
- * Renders a detailed wooden cargo barge with containers, metal anchor points,
- * rope attachment hitches, water reflection, lantern glow, and wave-synced floating motion.
+ * Renders a 360-degree orientable overhead-3/4 wooden cargo barge with cargo containers,
+ * metal anchor points, rope attachment hitches, water reflection, wake trails,
+ * directional feedback, and wave-synced floating animation.
  */
 (function (global) {
   'use strict';
@@ -10,9 +11,9 @@
   const { CONFIG } = FjordHauler;
 
   const CONTAINER_PALETTES = [
-    { body: '#1A6E88', rib: '#125065', top: '#4EA3BD', trim: '#EAF8FC' },
-    { body: '#8C492E', rib: '#6A331E', top: '#B16443', trim: '#F4DFCC' },
-    { body: '#375970', rib: '#264053', top: '#5B839E', trim: '#DCEFF7' },
+    { body: '#1A6E88', rib: '#114A5E', top: '#4BA4BF', trim: '#EAF8FC' },
+    { body: '#8C492E', rib: '#632F1B', top: '#B66A4A', trim: '#F4DFCC' },
+    { body: '#375970', rib: '#233B4C', top: '#5D86A1', trim: '#DCEFF7' },
   ];
 
   class BargeSprite {
@@ -25,16 +26,18 @@
     }
 
     /**
-     * Compute smooth wave-synced heave and roll for a given timestamp.
+     * Compute smooth wave-synced heave and subtle hull roll.
      * @param {number} elapsed
      * @param {number} waveAmplitude
      * @param {number} waveSpeed
+     * @param {number} steerInput
      */
-    computeMotion(elapsed, waveAmplitude = 1, waveSpeed = 1) {
-      const ampScale = 0.65 + waveAmplitude * 0.45;
+    computeMotion(elapsed, waveAmplitude = 1, waveSpeed = 1, steerInput = 0) {
+      const ampScale = 0.65 + waveAmplitude * 0.4;
       const spd = 0.8 + waveSpeed * 0.45;
-      this.bobOffset = Math.sin(elapsed * spd * 1.4) * CONFIG.bargeSprite.bobAmplitude * ampScale;
-      this.rollAngle = Math.sin(elapsed * spd * 1.05 + 0.7) * CONFIG.bargeSprite.rollAmplitude * ampScale;
+      this.bobOffset = Math.sin(elapsed * spd * 1.4) * (CONFIG.bargeSprite.bobAmplitude * 0.72) * ampScale;
+      this.rollAngle =
+        Math.sin(elapsed * spd * 1.05 + 0.7) * 0.025 * ampScale + steerInput * 0.045;
       return {
         bobOffset: this.bobOffset,
         rollAngle: this.rollAngle,
@@ -42,48 +45,105 @@
     }
 
     /**
-     * Draw the complete reusable barge sprite at (x, y).
+     * Render wake ripples behind the moving barge in world-to-screen coordinates.
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {Array} wakeNodes
+     * @param {function(number, number): {x: number, y: number}} mapPoint
+     * @param {number} unitScale
+     */
+    renderWakeTrail(ctx, wakeNodes, mapPoint, unitScale = 1) {
+      if (!wakeNodes || !wakeNodes.length) return;
+
+      ctx.save();
+      for (let i = 0; i < wakeNodes.length; i += 1) {
+        const node = wakeNodes[i];
+        const progress = node.age / node.maxAge;
+        const alpha = (1 - progress) * 0.34 * node.speedRatio;
+        if (alpha <= 0.01) continue;
+
+        const pt = mapPoint(node.x, node.y);
+        const rx = (node.radius * 1.25) * unitScale;
+        const ry = (node.radius * 0.52) * unitScale;
+
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(node.angle);
+
+        ctx.strokeStyle = `rgba(218, 246, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = Math.max(1, (1.8 - progress) * unitScale);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * 0.45, ry, 0, Math.PI * 0.55, Math.PI * 1.45);
+        ctx.stroke();
+
+        // Twin V-wake foam pips
+        ctx.fillStyle = `rgba(234, 248, 252, ${(alpha * 0.7).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(-rx * 0.25, -ry * 0.85, 2 * unitScale, 0, Math.PI * 2);
+        ctx.arc(-rx * 0.25, ry * 0.85, 2 * unitScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Draw the complete reusable 2D overhead-3/4 barge sprite.
      * @param {CanvasRenderingContext2D} ctx
      * @param {object} options
-     * @param {number} options.x
-     * @param {number} options.y
-     * @param {number} [options.scale=1]
-     * @param {number} [options.elapsed=0]
-     * @param {number} [options.cargoCount=1]
-     * @param {number} [options.waveAmplitude=1]
-     * @param {number} [options.waveSpeed=1]
-     * @param {number} [options.ambientDim=0]
      */
     render(ctx, options) {
       const {
         x,
         y,
+        angle = -Math.PI / 2,
         scale = 1,
         elapsed = 0,
         cargoCount = 1,
         waveAmplitude = 1,
         waveSpeed = 1,
         ambientDim = 0,
+        speed = 0,
+        throttleInput = 0,
+        steerInput = 0,
       } = options;
 
       this.x = x;
       this.y = y;
       this.scale = scale;
 
-      const { bobOffset, rollAngle } = this.computeMotion(elapsed, waveAmplitude, waveSpeed);
+      const { bobOffset, rollAngle } = this.computeMotion(
+        elapsed,
+        waveAmplitude,
+        waveSpeed,
+        steerInput
+      );
+
+      const speedNorm = Math.min(1, speed / CONFIG.player.maxSpeed);
 
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(scale, scale);
 
-      // 1. Water reflection & wake ripples beneath the waterline
-      this.drawWaterReflection(ctx, elapsed, bobOffset, cargoCount);
-      this.drawWaterWake(ctx, elapsed, bobOffset);
+      // 1. Water reflection beneath & slightly down-screen from hull
+      this.drawWaterReflection(ctx, angle, elapsed, bobOffset);
 
-      // 2. Floating hull body transformed by heave & roll
+      // 2. Subtle waterline ripple ring
+      this.drawWaterWakeRing(ctx, angle, elapsed, bobOffset, speedNorm);
+
+      // 3. Oriented floating barge hull (bow points along angle)
       ctx.save();
       ctx.translate(0, bobOffset);
-      ctx.rotate(rollAngle);
+      ctx.rotate(angle);
+
+      // Subtle lateral squish/bank during turning for natural motion
+      const bankScaleY = 1 - Math.abs(rollAngle) * 0.55;
+      ctx.scale(1, bankScaleY);
+
+      if (Math.abs(throttleInput) > 0.05 || speedNorm > 0.06) {
+        this.drawPropellerWash(ctx, elapsed, throttleInput, speedNorm);
+        this.drawBowWaveAndHeading(ctx, elapsed, speedNorm, steerInput);
+      }
 
       this.drawWoodenHull(ctx);
       this.drawCargoContainers(ctx, cargoCount);
@@ -95,66 +155,99 @@
       ctx.restore();
     }
 
-    drawWaterReflection(ctx, elapsed, bobOffset, cargoCount) {
+    drawWaterReflection(ctx, angle, elapsed, bobOffset) {
       ctx.save();
-      ctx.translate(0, 26 - bobOffset * 0.25);
+      ctx.translate(4, 12 - bobOffset * 0.3);
+      ctx.rotate(angle);
 
-      // Inverted hull silhouette reflection
-      ctx.fillStyle = 'rgba(4, 15, 25, 0.32)';
+      ctx.fillStyle = 'rgba(3, 13, 22, 0.36)';
       ctx.beginPath();
-      ctx.moveTo(-98, 0);
-      ctx.lineTo(96, 0);
-      ctx.lineTo(80, 22);
-      ctx.lineTo(-82, 22);
+      ctx.moveTo(-48, -21);
+      ctx.lineTo(34, -21);
+      ctx.lineTo(56, 0);
+      ctx.lineTo(34, 21);
+      ctx.lineTo(-48, 21);
       ctx.closePath();
       ctx.fill();
 
-      // Subtle cargo container color tint in reflection
-      const count = Math.max(1, Math.min(3, cargoCount));
-      for (let i = 0; i < count; i += 1) {
-        const cx = -42 + i * 38;
-        ctx.fillStyle = 'rgba(18, 86, 108, 0.2)';
-        ctx.fillRect(cx, 6, 30, 14);
-      }
-
-      // Warm lantern shimmer on water
-      const glowPulse = 0.16 + 0.06 * Math.sin(elapsed * 3.1);
-      const shimmerGrad = ctx.createRadialGradient(-78, 12, 2, -78, 14, 34);
-      shimmerGrad.addColorStop(0, `rgba(255, 214, 138, ${glowPulse.toFixed(3)})`);
-      shimmerGrad.addColorStop(1, 'rgba(255, 214, 138, 0)');
-      ctx.fillStyle = shimmerGrad;
-      ctx.fillRect(-114, 0, 72, 34);
-
-      // Rippling horizontal water streaks cutting through reflection
-      ctx.strokeStyle = 'rgba(121, 207, 229, 0.22)';
+      // Subtle water ripple shimmer across reflection
+      ctx.strokeStyle = 'rgba(121, 207, 229, 0.18)';
       ctx.lineWidth = 1.2;
-      for (let r = 0; r < 4; r += 1) {
-        const ry = 5 + r * 5.5;
-        const shift = Math.sin(elapsed * 2.2 + r * 1.4) * 8;
+      for (let i = -1; i <= 1; i += 1) {
+        const shift = Math.sin(elapsed * 2.4 + i) * 5;
         ctx.beginPath();
-        ctx.moveTo(-88 + shift, ry);
-        ctx.lineTo(86 + shift, ry);
+        ctx.moveTo(-40 + shift, i * 8);
+        ctx.lineTo(36 + shift, i * 8);
         ctx.stroke();
       }
+      ctx.restore();
+    }
+
+    drawWaterWakeRing(ctx, angle, elapsed, bobOffset, speedNorm) {
+      ctx.save();
+      ctx.translate(0, bobOffset * 0.35);
+      ctx.rotate(angle);
+
+      const pulse = Math.sin(elapsed * 2.1) * 2.5;
+      const alpha = 0.2 + speedNorm * 0.16;
+      ctx.strokeStyle = `rgba(210, 244, 255, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 62 + pulse, 26 + pulse * 0.4, 0, 0, Math.PI * 2);
+      ctx.stroke();
 
       ctx.restore();
     }
 
-    drawWaterWake(ctx, elapsed, bobOffset) {
+    drawPropellerWash(ctx, elapsed, throttleInput, speedNorm) {
+      const intensity = Math.max(Math.abs(throttleInput), speedNorm * 0.7);
+      if (intensity <= 0.05) return;
+
+      const isReverse = throttleInput < -0.1;
+      const startX = isReverse ? 54 : -50;
+      const dir = isReverse ? 1 : -1;
+
       ctx.save();
-      ctx.translate(0, 17 + bobOffset * 0.45);
+      for (let i = 0; i < 4; i += 1) {
+        const offset = ((elapsed * 42 + i * 9) % 34) * dir;
+        const spread = (i - 1.5) * 3.5;
+        const alpha = (1 - Math.abs(offset) / 36) * 0.42 * intensity;
+        ctx.fillStyle = `rgba(220, 248, 255, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(startX + offset, spread, 2.2 + (i % 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
-      const pulse = Math.sin(elapsed * 2.1) * 4;
-      ctx.strokeStyle = 'rgba(234, 248, 252, 0.26)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 108 + pulse, 10, 0, 0, Math.PI * 2);
-      ctx.stroke();
+    drawBowWaveAndHeading(ctx, elapsed, speedNorm, steerInput) {
+      ctx.save();
+      // V-shaped bow wave spray when moving forward
+      if (speedNorm > 0.08) {
+        const waveAlpha = Math.min(0.45, speedNorm * 0.45);
+        ctx.strokeStyle = `rgba(234, 248, 252, ${waveAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(57, 0);
+        ctx.quadraticCurveTo(36, -18 - speedNorm * 7, 14, -26 - speedNorm * 8);
+        ctx.moveTo(57, 0);
+        ctx.quadraticCurveTo(36, 18 + speedNorm * 7, 14, 26 + speedNorm * 8);
+        ctx.stroke();
+      }
 
-      ctx.strokeStyle = 'rgba(121, 207, 229, 0.15)';
-      ctx.lineWidth = 1;
+      // Subtle directional bow chevron indicator
+      const pulse = 0.55 + 0.35 * Math.sin(elapsed * 4);
+      const chevronX = 69 + speedNorm * 6;
+      const steerOffsetY = steerInput * 5;
+      ctx.strokeStyle = `rgba(121, 207, 229, ${(0.45 * pulse).toFixed(3)})`;
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.ellipse(0, 4, 126 - pulse * 0.6, 13, 0, 0, Math.PI * 2);
+      ctx.moveTo(chevronX - 6, -7 + steerOffsetY);
+      ctx.lineTo(chevronX, steerOffsetY);
+      ctx.lineTo(chevronX - 6, 7 + steerOffsetY);
       ctx.stroke();
 
       ctx.restore();
@@ -163,180 +256,164 @@
     drawWoodenHull(ctx) {
       const { hullWoodDark, hullWoodMid, hullWoodLight, ironTrim } = CONFIG.bargeSprite;
 
-      // Shadowed lower keel/waterline hull
+      // Outer hull shadow & dark oak frame
       ctx.beginPath();
-      ctx.moveTo(-98, 2);
-      ctx.lineTo(94, 2);
-      ctx.lineTo(114, -13);
-      ctx.lineTo(86, 17);
-      ctx.lineTo(-86, 17);
-      ctx.lineTo(-104, 7);
+      ctx.moveTo(-48, -21);
+      ctx.lineTo(32, -21);
+      ctx.lineTo(56, 0);
+      ctx.lineTo(32, 21);
+      ctx.lineTo(-48, 21);
       ctx.closePath();
 
-      const lowerGrad = ctx.createLinearGradient(0, -4, 0, 18);
-      lowerGrad.addColorStop(0, hullWoodMid);
-      lowerGrad.addColorStop(0.55, hullWoodDark);
-      lowerGrad.addColorStop(1, '#27160C');
-      ctx.fillStyle = lowerGrad;
+      const hullGrad = ctx.createLinearGradient(0, -22, 0, 22);
+      hullGrad.addColorStop(0, hullWoodLight);
+      hullGrad.addColorStop(0.5, hullWoodMid);
+      hullGrad.addColorStop(1, hullWoodDark);
+      ctx.fillStyle = hullGrad;
       ctx.fill();
 
-      // Upper wooden bulwark / side planking
+      ctx.strokeStyle = 'rgba(234, 248, 252, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Recessed wooden plank deck
       ctx.beginPath();
-      ctx.moveTo(-98, -9);
-      ctx.lineTo(96, -9);
-      ctx.lineTo(114, -13);
-      ctx.lineTo(94, 2);
-      ctx.lineTo(-98, 2);
+      ctx.moveTo(-44, -17);
+      ctx.lineTo(30, -17);
+      ctx.lineTo(49, 0);
+      ctx.lineTo(30, 17);
+      ctx.lineTo(-44, 17);
       ctx.closePath();
-      const upperGrad = ctx.createLinearGradient(0, -13, 0, 2);
-      upperGrad.addColorStop(0, hullWoodLight);
-      upperGrad.addColorStop(1, hullWoodMid);
-      ctx.fillStyle = upperGrad;
+      ctx.fillStyle = '#7E5335';
       ctx.fill();
 
-      // Horizontal timber plank seams
-      ctx.strokeStyle = 'rgba(30, 16, 8, 0.55)';
-      ctx.lineWidth = 1;
-      [-4, 1, 7, 12].forEach((py) => {
+      // Longitudinal deck timber plank seams
+      ctx.strokeStyle = 'rgba(38, 20, 10, 0.5)';
+      ctx.lineWidth = 0.9;
+      [-11, -5.5, 0, 5.5, 11].forEach((py) => {
         ctx.beginPath();
-        ctx.moveTo(-94, py);
-        ctx.lineTo(92 + (py < 2 ? 12 : -4), py);
+        ctx.moveTo(-43, py);
+        ctx.lineTo(Math.abs(py) > 6 ? 34 : 43, py);
         ctx.stroke();
       });
 
-      // Vertical hull timber ribs
-      ctx.strokeStyle = 'rgba(34, 18, 9, 0.35)';
-      for (let rx = -76; rx <= 76; rx += 22) {
+      // Transverse deck beams
+      ctx.strokeStyle = 'rgba(42, 22, 11, 0.3)';
+      for (let bx = -32; bx <= 28; bx += 15) {
         ctx.beginPath();
-        ctx.moveTo(rx, -8);
-        ctx.lineTo(rx - 2, 14);
+        ctx.moveTo(bx, -16);
+        ctx.lineTo(bx, 16);
         ctx.stroke();
       }
 
-      // Deck floor edge & gunwale cap rail
-      ctx.fillStyle = '#9D6D49';
-      ctx.fillRect(-100, -11, 200, 3.2);
-      ctx.strokeStyle = 'rgba(234, 248, 252, 0.22)';
-      ctx.lineWidth = 0.9;
-      ctx.beginPath();
-      ctx.moveTo(-100, -11);
-      ctx.lineTo(114, -13);
-      ctx.stroke();
-
-      // Reinforced steel ice-breaker bow prow & stern plates
+      // Reinforced iron ice-breaker bow cap & stern plate
       ctx.fillStyle = ironTrim;
       ctx.beginPath();
-      ctx.moveTo(92, -10);
-      ctx.lineTo(114, -13);
-      ctx.lineTo(96, 14);
-      ctx.lineTo(84, 16);
+      ctx.moveTo(31, -19);
+      ctx.lineTo(56, 0);
+      ctx.lineTo(31, 19);
+      ctx.lineTo(27, 15);
+      ctx.lineTo(47, 0);
+      ctx.lineTo(27, -15);
       ctx.closePath();
       ctx.fill();
 
       ctx.fillStyle = '#4B6170';
-      ctx.fillRect(-101, -10, 12, 20);
-
-      // Subtle frost & ice crust along the waterline
-      ctx.strokeStyle = 'rgba(216, 245, 255, 0.45)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-88, 15.5);
-      ctx.lineTo(86, 15.5);
-      ctx.stroke();
+      ctx.fillRect(-49, -19, 4.5, 38);
     }
 
     drawCargoContainers(ctx, cargoCount) {
       const count = Math.max(1, Math.min(3, cargoCount));
-      const containerW = 46;
-      const containerH = 22;
-      const gap = 5;
-      const totalW = count * containerW + (count - 1) * gap;
-      const startX = -totalW / 2 + 2;
+      const containerL = 21;
+      const containerW = 24;
+      const gap = 3;
+      const totalL = count * containerL + (count - 1) * gap;
+      const startX = -totalL / 2 - 2;
 
       for (let i = 0; i < count; i += 1) {
         const pal = CONTAINER_PALETTES[i % CONTAINER_PALETTES.length];
-        const cx = startX + i * (containerW + gap);
-        const cy = -11 - containerH;
-
-        this.drawSingleContainer(ctx, cx, cy, containerW, containerH, pal);
-      }
-
-      // Optional top stacked crate when 3 containers are loaded
-      if (count >= 2) {
-        const topW = 36;
-        const topH = 16;
-        const topX = -topW / 2 + (count === 3 ? 0 : 8);
-        const topY = -11 - containerH - topH;
-        this.drawSingleContainer(ctx, topX, topY, topW, topH, CONTAINER_PALETTES[2]);
+        const cx = startX + i * (containerL + gap);
+        const cy = -containerW / 2;
+        this.drawSingleContainer(ctx, cx, cy, containerL, containerW, pal);
       }
     }
 
-    drawSingleContainer(ctx, x, y, w, h, pal) {
-      // Main container box
-      ctx.fillStyle = pal.body;
-      ctx.fillRect(x, y, w, h);
+    drawSingleContainer(ctx, x, y, l, w, pal) {
+      // Drop shadow onto deck
+      ctx.fillStyle = 'rgba(18, 10, 5, 0.42)';
+      ctx.fillRect(x + 2, y + 2.5, l, w);
 
-      // Corrugated vertical steel ribs
+      // Container roof & body
+      ctx.fillStyle = pal.body;
+      ctx.fillRect(x, y, l, w);
+
+      // Corrugated ribs across width
       ctx.fillStyle = pal.rib;
-      for (let rx = x + 4; rx < x + w - 3; rx += 5) {
-        ctx.fillRect(rx, y + 2, 2, h - 4);
+      for (let rx = x + 3; rx < x + l - 2; rx += 4.5) {
+        ctx.fillRect(rx, y + 2, 1.8, w - 4);
       }
 
-      // Top highlight edge + snow dusting
+      // Upper bevel highlight
       ctx.fillStyle = pal.top;
-      ctx.fillRect(x, y, w, 3);
-      ctx.fillStyle = 'rgba(234, 248, 252, 0.72)';
-      ctx.beginPath();
-      ctx.moveTo(x + 1, y);
-      ctx.lineTo(x + w - 1, y);
-      ctx.lineTo(x + w - 3, y - 2.2);
-      ctx.lineTo(x + 4, y - 2.2);
-      ctx.closePath();
-      ctx.fill();
+      ctx.fillRect(x, y, l, 3.2);
 
-      // Corner structural frame & stripe
-      ctx.strokeStyle = 'rgba(7, 24, 39, 0.55)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x, y, w, h);
+      // Light Arctic snow dusting along container edge
+      ctx.fillStyle = 'rgba(234, 248, 252, 0.65)';
+      ctx.fillRect(x + 2, y + 1, l - 4, 2);
 
+      // Center cargo stripe & corner frame
       ctx.fillStyle = pal.trim;
-      ctx.globalAlpha = 0.55;
-      ctx.fillRect(x + 4, y + h * 0.48, w - 8, 2);
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(x + l * 0.42, y + 3, 2.2, w - 6);
       ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = 'rgba(7, 24, 39, 0.65)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, l, w);
     }
 
     drawMetalAnchorPoints(ctx) {
-      // Fore & aft twin-post iron mooring bollards
-      const bollards = [-88, -76, 78, 90];
-      bollards.forEach((bx) => {
+      // Four corner iron mooring bollards
+      const bollards = [
+        { x: -39, y: -14 },
+        { x: -39, y: 14 },
+        { x: 28, y: -14 },
+        { x: 28, y: 14 },
+      ];
+
+      bollards.forEach((b) => {
         ctx.fillStyle = '#253746';
-        ctx.fillRect(bx - 3, -15, 6, 4.5);
-        ctx.fillStyle = '#97AEBE';
-        ctx.fillRect(bx - 4, -16.5, 8, 2);
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#A7BDCC';
+        ctx.beginPath();
+        ctx.arc(b.x - 0.5, b.y - 0.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
       });
 
-      // Bow hawsepipe ring + hanging iron bower anchor
+      // Bow hawsepipe & visible iron anchor mounted at starboard bow
       ctx.save();
-      ctx.translate(97, -3);
+      ctx.translate(38, 9);
       ctx.fillStyle = '#1B2D3C';
       ctx.beginPath();
-      ctx.arc(0, 0, 3.6, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#AFC4D3';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#B7CAD6';
+      ctx.lineWidth = 1;
       ctx.stroke();
 
       // Anchor shank & flukes
-      ctx.strokeStyle = '#8FA6B7';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#9DB4C4';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(0, 2);
-      ctx.lineTo(0, 11);
+      ctx.moveTo(0, 1);
+      ctx.lineTo(5, 6);
       ctx.stroke();
-
       ctx.beginPath();
-      ctx.moveTo(-4.5, 8.5);
-      ctx.quadraticCurveTo(0, 13.5, 4.5, 8.5);
+      ctx.moveTo(1.5, 7);
+      ctx.quadraticCurveTo(6, 7.5, 6.5, 3);
       ctx.stroke();
       ctx.restore();
     }
@@ -344,67 +421,55 @@
     drawRopeAttachments(ctx, elapsed) {
       const ropeColor = CONFIG.bargeSprite.ropeColor;
 
-      // Bow & stern forged tow rings
+      // Bow & stern tow hitch rings
       const hitches = [
-        { x: 109, y: -12, dir: 1 },
-        { x: -101, y: -9, dir: -1 },
+        { x: 52, y: 0, dir: 1 },
+        { x: -48, y: 0, dir: -1 },
       ];
 
       hitches.forEach((hitch) => {
         ctx.save();
         ctx.translate(hitch.x, hitch.y);
-
-        // Metal bracket & tow ring
-        ctx.strokeStyle = '#B7CAD6';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#C9DCE8';
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Short trailing hawser rope loop ready for capstan attachment
-        const sway = Math.sin(elapsed * 2.2 + hitch.x) * 1.4;
+        // Trailing rope hitch loop ready for capstan towline
+        const sway = Math.sin(elapsed * 2.4 + hitch.x) * 1.8;
         ctx.strokeStyle = ropeColor;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(0, 1);
-        ctx.quadraticCurveTo(hitch.dir * 6, 9 + sway, hitch.dir * 2, 13 + sway);
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(hitch.dir * 6, 4 + sway, hitch.dir * 4, 8 + sway);
         ctx.stroke();
-
         ctx.restore();
       });
 
-      // Coiled rope bundle on stern deck
+      // Coiled hawser rope on stern deck
       ctx.save();
-      ctx.translate(-82, -11.5);
+      ctx.translate(-39, 0);
       ctx.strokeStyle = ropeColor;
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 3; i += 1) {
+      ctx.lineWidth = 1.5;
+      for (let r = 4.5; r >= 1.5; r -= 1.5) {
         ctx.beginPath();
-        ctx.ellipse(0, -i * 1.4, 7 - i * 1.2, 2.2, 0, 0, Math.PI * 2);
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
     }
 
     drawLanternAndLighting(ctx, elapsed, ambientDim) {
-      const lanternX = -78;
-      const lanternY = -30;
+      const lanternX = -43;
+      const lanternY = -9;
 
-      // Stern navigation mast
-      ctx.strokeStyle = '#9DB3C3';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(lanternX, -11);
-      ctx.lineTo(lanternX, lanternY);
-      ctx.stroke();
-
-      // Warm radial lantern glow (brighter in darker/stormy levels)
       const pulse = 0.78 + 0.22 * Math.sin(elapsed * 3.4);
-      const glowRadius = 26 + ambientDim * 22;
+      const glowRadius = 22 + ambientDim * 20;
       const halo = ctx.createRadialGradient(lanternX, lanternY, 1, lanternX, lanternY, glowRadius);
-      halo.addColorStop(0, `rgba(255, 224, 155, ${(0.85 * pulse).toFixed(3)})`);
-      halo.addColorStop(0.4, `rgba(255, 198, 108, ${(0.28 * pulse).toFixed(3)})`);
+      halo.addColorStop(0, `rgba(255, 224, 155, ${(0.88 * pulse).toFixed(3)})`);
+      halo.addColorStop(0.42, `rgba(255, 198, 108, ${(0.3 * pulse).toFixed(3)})`);
       halo.addColorStop(1, 'rgba(255, 198, 108, 0)');
 
       ctx.fillStyle = halo;
@@ -412,10 +477,9 @@
       ctx.arc(lanternX, lanternY, glowRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Lantern bulb
       ctx.fillStyle = CONFIG.bargeSprite.lanternColor;
       ctx.beginPath();
-      ctx.arc(lanternX, lanternY, 2.6, 0, Math.PI * 2);
+      ctx.arc(lanternX, lanternY, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
   }

@@ -47,20 +47,23 @@
       this.unitScale = clamp(Math.min(scaleX, scaleY) * 1.05, 0.52, 1.35);
     }
 
-    update(dt, elapsed, gameState, waveAmplitude = 1) {
+    update(dt, elapsed, gameState, waveAmplitude = 1, bargeState = null) {
       const isFocusedState =
         gameState === GAME_STATES.READY ||
         gameState === GAME_STATES.PLAYING ||
         gameState === GAME_STATES.PAUSED;
 
       this.targetZoom = isFocusedState ? 1.05 : 1.0;
-      this.targetPanY = isFocusedState ? -6 : 0;
-      this.targetPanX =
-        gameState === GAME_STATES.PLAYING
-          ? Math.sin(elapsed * 0.28) * 14
-          : Math.sin(elapsed * 0.14) * 5;
 
-      const smooth = Math.min(1, dt * 3.2);
+      if (isFocusedState && bargeState) {
+        this.targetPanX = (0.5 - bargeState.nx) * 46;
+        this.targetPanY = -6 + (0.56 - bargeState.ny) * 14;
+      } else {
+        this.targetPanY = isFocusedState ? -6 : 0;
+        this.targetPanX = Math.sin(elapsed * 0.14) * 5;
+      }
+
+      const smooth = Math.min(1, dt * 3.5);
       this.zoom = lerp(this.zoom, this.targetZoom, smooth);
       this.panX = lerp(this.panX, this.targetPanX, smooth);
       this.panY = lerp(this.panY, this.targetPanY, smooth);
@@ -299,11 +302,11 @@
       this.rebuildWeatherParticles();
     }
 
-    update(dt, gameState = GAME_STATES.MENU) {
+    update(dt, gameState = GAME_STATES.MENU, bargeState = null) {
       this.elapsed += dt;
       const env = this.getActiveEnv();
 
-      this.camera.update(dt, this.elapsed, gameState, env.waveAmplitude);
+      this.camera.update(dt, this.elapsed, gameState, env.waveAmplitude, bargeState);
 
       for (let i = 0; i < this.stormClouds.length; i += 1) {
         const c = this.stormClouds[i];
@@ -358,8 +361,9 @@
     /**
      * Render full layered Arctic fjord scene: Background -> Midground -> Foreground.
      * @param {string} gameState
+     * @param {object} [bargeState]
      */
-    render(gameState) {
+    render(gameState, bargeState = null) {
       const { ctx, width, height } = this;
       if (!ctx) return;
 
@@ -368,7 +372,7 @@
 
       ctx.save();
       this.renderBackgroundLayer(ctx, width, height, horizonY, env);
-      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState);
+      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState);
       this.renderForegroundLayer(ctx, width, height, horizonY, env);
       ctx.restore();
     }
@@ -612,7 +616,7 @@
        LAYER 2: MIDGROUND (Fjord Water, Waves, Frozen Shoreline, Glacier Platforms, Barge)
        ======================================================================== */
 
-    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState) {
+    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
       this.drawIcePlatforms(ctx, width, height, horizonY, this.icePlatforms, 0.75);
@@ -622,19 +626,46 @@
         gameState === GAME_STATES.PLAYING ||
         gameState === GAME_STATES.PAUSED
       ) {
-        const bargeX = width * 0.5 + this.camera.getParallaxOffset(0.85);
-        const bargeY = horizonY + (height - horizonY) * 0.45;
-        const bargeScale = clamp(this.camera.unitScale * this.camera.zoom * 1.05, 0.65, 1.35);
+        const waterH = height - horizonY;
+        const parallaxX = this.camera.getParallaxOffset(0.85);
+        const logicalW = CONFIG.canvas.logicalWidth;
+        const logicalWaterH = Math.round(
+          CONFIG.canvas.logicalHeight * (1 - CONFIG.canvas.horizonRatio)
+        );
+
+        const mapPoint = (lx, ly) => ({
+          x: (lx / logicalW) * width + parallaxX,
+          y: horizonY + (ly / logicalWaterH) * waterH,
+        });
+
+        const nx = bargeState ? bargeState.nx : 0.5;
+        const ny = bargeState ? bargeState.ny : 0.56;
+        const bargeX = nx * width + parallaxX;
+        const bargeY = horizonY + ny * waterH;
+        const depthScale = 0.84 + ny * 0.28;
+        const bargeScale = clamp(
+          this.camera.unitScale * this.camera.zoom * depthScale,
+          0.62,
+          1.35
+        );
+
+        if (bargeState && bargeState.wakeNodes && bargeState.wakeNodes.length) {
+          this.bargeSprite.renderWakeTrail(ctx, bargeState.wakeNodes, mapPoint, bargeScale);
+        }
 
         this.bargeSprite.render(ctx, {
           x: bargeX,
           y: bargeY,
+          angle: bargeState ? bargeState.angle : -Math.PI / 2,
           scale: bargeScale,
           elapsed: this.elapsed,
           cargoCount: this.currentLevel ? this.currentLevel.bargeCount : 1,
           waveAmplitude: env.waveAmplitude,
           waveSpeed: env.waveSpeed,
           ambientDim: env.visibilityDim,
+          speed: bargeState ? bargeState.speed : 0,
+          throttleInput: bargeState ? bargeState.throttleInput : 0,
+          steerInput: bargeState ? bargeState.steerInput : 0,
         });
       }
 
