@@ -999,6 +999,144 @@ body {
   padding: 10px 16px;
 }
 
+.hud-cluster--center {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  max-width: min(100%, 980px);
+}
+
+.hud-metric--timer {
+  min-width: 68px;
+}
+
+.hud-timer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-time-bonus {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #6df0cf;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.hud-time-bonus.is-flashing {
+  animation: timeBonusPop 1.3s ease-out forwards;
+}
+
+.hud-metric--timer[data-time-state="warning"] .hud-value {
+  color: #f6ae55;
+}
+
+.hud-metric--timer[data-time-state="critical"] .hud-value {
+  color: #ff7c7c;
+  animation: criticalPulse 0.9s ease-in-out infinite;
+}
+
+.hud-metric--combo {
+  min-width: 82px;
+  transition: transform 180ms ease;
+}
+
+.hud-combo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud-multiplier-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(183, 202, 214, 0.14);
+  color: var(--silver);
+  border: 1px solid rgba(183, 202, 214, 0.22);
+}
+
+.hud-metric--combo[data-combo-active="true"] .hud-combo-value {
+  color: #7df2d8;
+}
+
+.hud-metric--combo[data-combo-active="true"] .hud-multiplier-badge {
+  background: rgba(94, 228, 207, 0.16);
+  color: #8ef5e0;
+  border-color: rgba(94, 228, 207, 0.42);
+}
+
+.hud-metric--combo.is-popping {
+  animation: comboPop 420ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.hud-metric--checkpoints {
+  min-width: 118px;
+}
+
+.hud-checkpoints-count {
+  font-size: 0.86rem;
+}
+
+.hud-checkpoint-name {
+  font-size: 0.74rem;
+  color: var(--silver);
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-event-banner {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  margin-top: 8px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(109, 240, 207, 0.42);
+  background: rgba(9, 28, 43, 0.86);
+  box-shadow: 0 10px 28px rgba(4, 14, 24, 0.48);
+  animation: bannerSlideIn 220ms ease-out;
+}
+
+.hud-event-banner[hidden] {
+  display: none;
+}
+
+.hud-event-banner[data-tone="reset"] {
+  border-color: rgba(246, 174, 85, 0.55);
+}
+
+.hud-event-banner[data-tone="warning"] {
+  border-color: rgba(255, 124, 124, 0.58);
+}
+
+.hud-event-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8bf0df;
+}
+
+.hud-event-banner[data-tone="reset"] .hud-event-title {
+  color: #f6ae55;
+}
+
+.hud-event-banner[data-tone="warning"] .hud-event-title {
+  color: #ff8e8e;
+}
+
+.hud-event-detail {
+  font-size: 0.78rem;
+  color: var(--ice-white);
+}
+
 .hud-metric {
   display: flex;
   flex-direction: column;
@@ -1576,6 +1714,35 @@ kbd {
   70% { transform: translateX(-3px); }
 }
 
+@keyframes comboPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes timeBonusPop {
+  0% { opacity: 0; transform: translateY(4px) scale(0.9); }
+  20% { opacity: 1; transform: translateY(-2px) scale(1.06); }
+  80% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+}
+
+@keyframes criticalPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.58; }
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 900px), (pointer: coarse) {
   .hud-bottom-bar {
     width: 100%;
@@ -1673,8 +1840,21 @@ kbd {
   }
 
   .hud-metric--rig,
-  .hud-metric--haul {
+  .hud-metric--haul,
+  .hud-metric--checkpoints {
     min-width: 0;
+  }
+
+  .hud-checkpoint-name {
+    display: none;
+  }
+
+  .hud-divider {
+    display: none;
+  }
+
+  .hud-cluster--center {
+    gap: 8px 12px;
   }
 
   .hud-rig-name {
@@ -1707,8 +1887,16 @@ kbd {
   }
 
   .hud-cluster {
-    padding: 8px 12px;
-    gap: 10px;
+    padding: 8px 10px;
+    gap: 6px 10px;
+  }
+
+  .hud-label {
+    font-size: 0.56rem;
+  }
+
+  .hud-value {
+    font-size: 0.84rem;
   }
 }
 

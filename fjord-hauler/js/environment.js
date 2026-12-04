@@ -101,6 +101,9 @@
       this.chainRenderer = FjordHauler.ChainRenderer
         ? new FjordHauler.ChainRenderer()
         : null;
+      this.checkpointRenderer = FjordHauler.CheckpointRenderer
+        ? new FjordHauler.CheckpointRenderer()
+        : null;
 
       this.stars = [];
       this.mountainLayers = [];
@@ -370,8 +373,9 @@
      * @param {object} [bargeState]
      * @param {object} [rigState]
      * @param {object} [chainState]
+     * @param {object} [progressionState]
      */
-    render(gameState, bargeState = null, rigState = null, chainState = null) {
+    render(gameState, bargeState = null, rigState = null, chainState = null, progressionState = null) {
       const { ctx, width, height } = this;
       if (!ctx) return;
 
@@ -380,7 +384,7 @@
 
       ctx.save();
       this.renderBackgroundLayer(ctx, width, height, horizonY, env);
-      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState);
+      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState, progressionState);
       this.renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState);
       ctx.restore();
     }
@@ -642,7 +646,7 @@
       };
     }
 
-    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState) {
+    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState, progressionState) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
       this.drawIcePlatforms(ctx, width, height, horizonY, this.icePlatforms, 0.75);
@@ -654,6 +658,21 @@
 
       if (showEntities) {
         const { waterH, parallaxX, mapPoint } = this.createWaterMapper(width, height, horizonY);
+
+        if (
+          this.checkpointRenderer &&
+          progressionState &&
+          progressionState.checkpoints &&
+          progressionState.checkpoints.length
+        ) {
+          this.checkpointRenderer.renderCheckpoints(
+            ctx,
+            progressionState.checkpoints,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom,
+            this.elapsed
+          );
+        }
 
         if (this.rigRenderer && rigState && rigState.rigs && rigState.rigs.length) {
           this.rigRenderer.renderRigs(

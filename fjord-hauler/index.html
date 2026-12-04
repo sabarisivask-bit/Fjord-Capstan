@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 07 · Barge Hauling</span>
+          <span class="footer-meta">Phase 08 · Combo &amp; Scoring</span>
         </footer>
       </section>
     </main>
@@ -194,14 +194,33 @@
         </div>
 
         <div class="hud-cluster glass-chip hud-cluster--center">
-          <div class="hud-metric">
-            <span class="hud-label">TIME</span>
+          <div class="hud-metric hud-metric--timer" id="hud-timer-metric" data-time-state="normal">
+            <div class="hud-timer-row">
+              <span class="hud-label">TIME</span>
+              <span class="hud-time-bonus tabular-nums" id="hud-time-bonus" hidden>+0s</span>
+            </div>
             <strong class="hud-value tabular-nums" id="hud-timer">02:00</strong>
           </div>
           <span class="hud-divider" aria-hidden="true"></span>
           <div class="hud-metric">
             <span class="hud-label">SCORE</span>
             <strong class="hud-value tabular-nums" id="hud-score">0000</strong>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--combo" id="hud-combo-metric" data-combo-active="false">
+            <div class="hud-combo-header">
+              <span class="hud-label">COMBO</span>
+              <span class="hud-multiplier-badge tabular-nums" id="hud-multiplier">1.00×</span>
+            </div>
+            <strong class="hud-value tabular-nums hud-combo-value" id="hud-combo">0×</strong>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--checkpoints" id="hud-checkpoints-metric">
+            <div class="hud-combo-header">
+              <span class="hud-label">CHECKPOINTS</span>
+              <strong class="hud-value tabular-nums hud-checkpoints-count" id="hud-checkpoints">0 / 0</strong>
+            </div>
+            <span class="hud-checkpoint-name" id="hud-checkpoint-name">—</span>
           </div>
           <span class="hud-divider" aria-hidden="true"></span>
           <div class="hud-metric hud-metric--rig" id="hud-rig-chip">
@@ -238,6 +257,11 @@
             Pause
           </button>
         </div>
+      </div>
+
+      <div id="hud-event-banner" class="hud-event-banner glass-chip" data-tone="checkpoint" aria-live="polite" hidden>
+        <span class="hud-event-title" id="hud-event-title">Checkpoint Cleared</span>
+        <span class="hud-event-detail tabular-nums" id="hud-event-detail">+250 pts · +6s</span>
       </div>
 
       <!-- First-time Control Tutorial (dismissed automatically after moving or on click) -->
@@ -497,6 +521,7 @@
   <script defer src="js/barge.js"></script>
   <script defer src="js/capstan.js"></script>
   <script defer src="js/chain.js"></script>
+  <script defer src="js/progression.js"></script>
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>

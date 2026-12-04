@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.7.0',
-      phase: 'Phase 07 — Barge Hauling Mechanics',
+      version: '0.8.0',
+      phase: 'Phase 08 — Combo System & Hauling Score',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -150,10 +150,23 @@
       warningThresholdSeconds: 30,
       criticalThresholdSeconds: 10,
       readyCountdownSeconds: 0,
+      maxBonusOverStartSeconds: 30,
+    }),
+
+    combo: Object.freeze({
+      stepMultiplier: 0.25,
+      maxMultiplier: 3.0,
+      maxComboTimeBonusSeconds: 10,
+      timeBonusPerComboSeconds: 2,
+      streakTimeoutSeconds: 45,
     }),
 
     score: Object.freeze({
       baseDeliveryPoints: 1000,
+      baseCheckpointPoints: 250,
+      safeTensionBonus: 75,
+      efficiencyBonusMax: 80,
+      efficiencyTargetSeconds: 20,
       timeBonusPerSecond: 18,
       intactCargoMultiplier: 1.5,
       damagePenaltyPerHit: 75,
@@ -186,6 +199,8 @@
         iceDensity: 0.25,
         currentStrength: 0.1,
         targetScore: 1200,
+        checkpointReward: 250,
+        checkpointTimeBonus: 8,
         unlockedByDefault: true,
         environment: Object.freeze({
           skyStops: ['#04101D', '#09243B', '#144B69', '#4CA3BE'],
@@ -217,6 +232,11 @@
           Object.freeze({ id: 'ch1-rig-2', code: 'CAP-02', name: 'East Drift Capstan', nx: 0.72, ny: 0.44 }),
           Object.freeze({ id: 'ch1-rig-3', code: 'CAP-03', name: 'South Basin Rig', nx: 0.31, ny: 0.76 }),
         ]),
+        checkpoints: Object.freeze([
+          Object.freeze({ id: 'ch1-cp-1', code: 'CP-01', name: 'North Fairway Buoy', nx: 0.34, ny: 0.32, radius: 54 }),
+          Object.freeze({ id: 'ch1-cp-2', code: 'CP-02', name: 'East Drift Gate', nx: 0.66, ny: 0.46, radius: 54 }),
+          Object.freeze({ id: 'ch1-cp-3', code: 'CP-03', name: 'South Basin Berth', nx: 0.38, ny: 0.74, radius: 56 }),
+        ]),
       }),
       Object.freeze({
         id: 2,
@@ -232,6 +252,8 @@
         iceDensity: 0.42,
         currentStrength: 0.22,
         targetScore: 1650,
+        checkpointReward: 300,
+        checkpointTimeBonus: 9,
         unlockedByDefault: false,
         environment: Object.freeze({
           skyStops: ['#041220', '#0A2942', '#175878', '#5BB2CB'],
@@ -263,6 +285,11 @@
           Object.freeze({ id: 'ch2-rig-2', code: 'CAP-02', name: 'Ice Wall Capstan', nx: 0.68, ny: 0.44 }),
           Object.freeze({ id: 'ch2-rig-3', code: 'CAP-03', name: 'Strait Anchor Rig', nx: 0.36, ny: 0.78 }),
         ]),
+        checkpoints: Object.freeze([
+          Object.freeze({ id: 'ch2-cp-1', code: 'CP-01', name: 'West Shelf Gate', nx: 0.40, ny: 0.30, radius: 54 }),
+          Object.freeze({ id: 'ch2-cp-2', code: 'CP-02', name: 'Ice Wall Pass', nx: 0.62, ny: 0.46, radius: 54 }),
+          Object.freeze({ id: 'ch2-cp-3', code: 'CP-03', name: 'Strait Harbor Gate', nx: 0.42, ny: 0.74, radius: 56 }),
+        ]),
       }),
       Object.freeze({
         id: 3,
@@ -278,6 +305,8 @@
         iceDensity: 0.58,
         currentStrength: 0.36,
         targetScore: 2100,
+        checkpointReward: 350,
+        checkpointTimeBonus: 10,
         unlockedByDefault: false,
         environment: Object.freeze({
           skyStops: ['#020810', '#081826', '#102D3F', '#255469'],
@@ -310,6 +339,12 @@
           Object.freeze({ id: 'ch3-rig-3', code: 'CAP-03', name: 'Crosswind Capstan', nx: 0.29, ny: 0.72 }),
           Object.freeze({ id: 'ch3-rig-4', code: 'CAP-04', name: 'Leeward Harbor Rig', nx: 0.71, ny: 0.76 }),
         ]),
+        checkpoints: Object.freeze([
+          Object.freeze({ id: 'ch3-cp-1', code: 'CP-01', name: 'Squall Point Buoy', nx: 0.36, ny: 0.30, radius: 52 }),
+          Object.freeze({ id: 'ch3-cp-2', code: 'CP-02', name: 'Gale Reef Gate', nx: 0.63, ny: 0.34, radius: 52 }),
+          Object.freeze({ id: 'ch3-cp-3', code: 'CP-03', name: 'Crosswind Channel', nx: 0.35, ny: 0.68, radius: 52 }),
+          Object.freeze({ id: 'ch3-cp-4', code: 'CP-04', name: 'Leeward Harbor Berth', nx: 0.64, ny: 0.74, radius: 54 }),
+        ]),
       }),
       Object.freeze({
         id: 4,
@@ -325,6 +360,8 @@
         iceDensity: 0.74,
         currentStrength: 0.52,
         targetScore: 2600,
+        checkpointReward: 400,
+        checkpointTimeBonus: 11,
         unlockedByDefault: false,
         environment: Object.freeze({
           skyStops: ['#04101B', '#0B2336', '#19455B', '#43798F'],
@@ -357,6 +394,12 @@
           Object.freeze({ id: 'ch4-rig-3', code: 'CAP-03', name: 'Mist Channel Rig', nx: 0.37, ny: 0.68 }),
           Object.freeze({ id: 'ch4-rig-4', code: 'CAP-04', name: 'Floe Bend Capstan', nx: 0.63, ny: 0.80 }),
         ]),
+        checkpoints: Object.freeze([
+          Object.freeze({ id: 'ch4-cp-1', code: 'CP-01', name: 'Spire Gate Buoy', nx: 0.43, ny: 0.28, radius: 52 }),
+          Object.freeze({ id: 'ch4-cp-2', code: 'CP-02', name: 'Berg Alley Pass', nx: 0.58, ny: 0.40, radius: 52 }),
+          Object.freeze({ id: 'ch4-cp-3', code: 'CP-03', name: 'Mist Turn Buoy', nx: 0.42, ny: 0.66, radius: 52 }),
+          Object.freeze({ id: 'ch4-cp-4', code: 'CP-04', name: 'Floe Bend Berth', nx: 0.58, ny: 0.76, radius: 54 }),
+        ]),
       }),
       Object.freeze({
         id: 5,
@@ -372,6 +415,8 @@
         iceDensity: 0.9,
         currentStrength: 0.68,
         targetScore: 3200,
+        checkpointReward: 450,
+        checkpointTimeBonus: 12,
         unlockedByDefault: false,
         environment: Object.freeze({
           skyStops: ['#020812', '#061A2C', '#0E3954', '#26728E'],
@@ -404,6 +449,13 @@
           Object.freeze({ id: 'ch5-rig-3', code: 'CAP-03', name: 'Glacier Vault Rig', nx: 0.34, ny: 0.56 }),
           Object.freeze({ id: 'ch5-rig-4', code: 'CAP-04', name: 'Storm Break Capstan', nx: 0.66, ny: 0.62 }),
           Object.freeze({ id: 'ch5-rig-5', code: 'CAP-05', name: 'Harbor Spire Rig', nx: 0.58, ny: 0.82 }),
+        ]),
+        checkpoints: Object.freeze([
+          Object.freeze({ id: 'ch5-cp-1', code: 'CP-01', name: 'Aurora Fairway Gate', nx: 0.41, ny: 0.26, radius: 52 }),
+          Object.freeze({ id: 'ch5-cp-2', code: 'CP-02', name: 'East Spire Buoy', nx: 0.59, ny: 0.30, radius: 52 }),
+          Object.freeze({ id: 'ch5-cp-3', code: 'CP-03', name: 'Glacier Vault Pass', nx: 0.39, ny: 0.54, radius: 52 }),
+          Object.freeze({ id: 'ch5-cp-4', code: 'CP-04', name: 'Storm Break Gate', nx: 0.61, ny: 0.62, radius: 52 }),
+          Object.freeze({ id: 'ch5-cp-5', code: 'CP-05', name: 'Grand Harbor Berth', nx: 0.54, ny: 0.78, radius: 54 }),
         ]),
       }),
     ]),

@@ -240,8 +240,19 @@
         nextLevelBtn: document.getElementById('btn-next-level'),
 
         hudChannel: document.getElementById('hud-channel'),
+        hudTimerMetric: document.getElementById('hud-timer-metric'),
         hudTimer: document.getElementById('hud-timer'),
+        hudTimeBonus: document.getElementById('hud-time-bonus'),
         hudScore: document.getElementById('hud-score'),
+        hudComboMetric: document.getElementById('hud-combo-metric'),
+        hudCombo: document.getElementById('hud-combo'),
+        hudMultiplier: document.getElementById('hud-multiplier'),
+        hudCheckpoints: document.getElementById('hud-checkpoints'),
+        hudCheckpointName: document.getElementById('hud-checkpoint-name'),
+        hudEventBanner: document.getElementById('hud-event-banner'),
+        hudEventTitle: document.getElementById('hud-event-title'),
+        hudEventDetail: document.getElementById('hud-event-detail'),
+        gameoverReason: document.getElementById('gameover-reason'),
         hudRigName: document.getElementById('hud-rig-name'),
         hudRigStatus: document.getElementById('hud-rig-status'),
         hudTensionMetric: document.getElementById('hud-tension-metric'),
@@ -268,6 +279,9 @@
 
     init() {
       this.tutorialDismissTimer = null;
+      this.eventBannerTimer = null;
+      this.timeBonusTimer = null;
+      this.lastComboCount = 0;
       this.engine.input.init(this.dom.touchHelmControls);
       this.engine.input.setOnFirstInput(() => this.handleFirstControlInput());
       this.engine.input.setOnInteract(() => this.handleRigInteract());
@@ -520,8 +534,12 @@
     }
 
     bindEngineEvents() {
-      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion }) => {
-        this.syncScreenState(next, level, navigationOrigin, completion);
+      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion, gameOverReason }) => {
+        this.syncScreenState(next, level, navigationOrigin, completion, gameOverReason);
+      });
+
+      this.engine.on('progressionEvent', (evt) => {
+        this.handleProgressionEvent(evt);
       });
 
       this.engine.on('settingsChange', (settings) => {
@@ -537,7 +555,7 @@
       });
     }
 
-    syncScreenState(state, level, navigationOrigin, completion) {
+    syncScreenState(state, level, navigationOrigin, completion, gameOverReason) {
       this.appShell.setAttribute('data-state', state);
 
       Object.entries(this.screens).forEach(([screenState, element]) => {
@@ -564,11 +582,98 @@
         this.syncControlTutorial();
       } else if (state === GAME_STATES.LEVEL_COMPLETE) {
         this.populateLevelComplete(completion, level);
+      } else if (state === GAME_STATES.GAME_OVER && this.dom.gameoverReason) {
+        this.dom.gameoverReason.textContent =
+          gameOverReason || 'Time expired before clearing all fjord checkpoints.';
       }
 
-      if (state !== GAME_STATES.PLAYING && this.dom.controlTutorial) {
-        this.dom.controlTutorial.hidden = true;
+      if (state !== GAME_STATES.PLAYING) {
+        if (this.dom.controlTutorial) {
+          this.dom.controlTutorial.hidden = true;
+        }
+        if (this.dom.hudEventBanner) {
+          this.dom.hudEventBanner.hidden = true;
+        }
+        if (this.dom.hudTimeBonus) {
+          this.dom.hudTimeBonus.hidden = true;
+          this.dom.hudTimeBonus.classList.remove('is-flashing');
+        }
       }
+    }
+
+    handleProgressionEvent(evt) {
+      if (!evt) return;
+
+      if (evt.type === 'checkpoint') {
+        const cpLabel = evt.checkpoint ? `${evt.checkpoint.code} · ${evt.checkpoint.name}` : 'Checkpoint Cleared';
+        const parts = [`+${evt.pointsEarned} pts`];
+        if (evt.comboCount > 0) {
+          parts.push(`${evt.comboCount}× Combo (${evt.comboMultiplier.toFixed(2)}×)`);
+        }
+        if (evt.timeBonus > 0) {
+          parts.push(`+${evt.timeBonus}s`);
+          this.flashTimeBonus(evt.timeBonus);
+        }
+        this.triggerComboPop();
+        this.showEventBanner(cpLabel, parts.join(' · '), 'checkpoint');
+        this.engine.audio.playUiCue('confirm');
+      } else if (evt.type === 'combo_reset') {
+        const reasonMap = {
+          unsafe_tension: 'Chain tension exceeded safe limit',
+          disconnected_mid_haul: 'Disconnected chain mid-haul',
+          streak_timeout: 'Hauling combo window expired',
+        };
+        const detail = reasonMap[evt.reason] || 'Haul sequence broken';
+        this.lastComboCount = 0;
+        this.showEventBanner('Combo Reset', detail, 'reset');
+      }
+    }
+
+    triggerComboPop() {
+      const metric = this.dom.hudComboMetric;
+      if (!metric) return;
+      metric.classList.remove('is-popping');
+      void metric.offsetWidth;
+      metric.classList.add('is-popping');
+    }
+
+    flashTimeBonus(seconds) {
+      const badge = this.dom.hudTimeBonus;
+      if (!badge || seconds <= 0) return;
+      if (this.timeBonusTimer) {
+        global.clearTimeout(this.timeBonusTimer);
+        this.timeBonusTimer = null;
+      }
+      badge.textContent = `+${seconds}s`;
+      badge.hidden = false;
+      badge.classList.remove('is-flashing');
+      void badge.offsetWidth;
+      badge.classList.add('is-flashing');
+      this.timeBonusTimer = global.setTimeout(() => {
+        this.timeBonusTimer = null;
+        badge.classList.remove('is-flashing');
+        badge.hidden = true;
+      }, 1350);
+    }
+
+    showEventBanner(title, detail, tone = 'checkpoint') {
+      const { hudEventBanner, hudEventTitle, hudEventDetail } = this.dom;
+      if (!hudEventBanner || !hudEventTitle || !hudEventDetail) return;
+
+      if (this.eventBannerTimer) {
+        global.clearTimeout(this.eventBannerTimer);
+        this.eventBannerTimer = null;
+      }
+
+      hudEventBanner.setAttribute('data-tone', tone);
+      hudEventTitle.textContent = title;
+      hudEventDetail.textContent = detail;
+      hudEventBanner.hidden = false;
+
+      this.eventBannerTimer = global.setTimeout(() => {
+        this.eventBannerTimer = null;
+        hudEventBanner.hidden = true;
+      }, 2800);
     }
 
     syncControlTutorial() {
@@ -673,7 +778,47 @@
       if (!snapshot || !snapshot.level) return;
       this.dom.hudChannel.textContent = `${snapshot.level.code} · ${snapshot.level.name}`;
       this.dom.hudTimer.textContent = formatClock(snapshot.timerRemaining);
+      if (this.dom.hudTimerMetric) {
+        this.dom.hudTimerMetric.setAttribute('data-time-state', snapshot.timerState || 'normal');
+      }
       this.dom.hudScore.textContent = formatScore(snapshot.score, true);
+
+      const prog = snapshot.progression;
+      if (prog) {
+        const {
+          hudComboMetric,
+          hudCombo,
+          hudMultiplier,
+          hudCheckpoints,
+          hudCheckpointName,
+        } = this.dom;
+
+        if (prog.comboCount > this.lastComboCount) {
+          this.triggerComboPop();
+        }
+        this.lastComboCount = prog.comboCount || 0;
+
+        if (hudComboMetric) {
+          hudComboMetric.setAttribute('data-combo-active', String(prog.comboCount > 0));
+        }
+        if (hudCombo) {
+          hudCombo.textContent = `${prog.comboCount || 0}×`;
+        }
+        if (hudMultiplier) {
+          const mult = Number.isFinite(prog.comboMultiplier) ? prog.comboMultiplier : 1;
+          hudMultiplier.textContent = `${mult.toFixed(2)}×`;
+        }
+        if (hudCheckpoints) {
+          hudCheckpoints.textContent = `${prog.completedCount || 0} / ${prog.totalCount || 0}`;
+        }
+        if (hudCheckpointName) {
+          hudCheckpointName.textContent = prog.activeCheckpoint
+            ? `${prog.activeCheckpoint.code} · ${prog.activeCheckpoint.name}`
+            : prog.allCompleted
+              ? 'All Cleared'
+              : '—';
+        }
+      }
 
       const rigs = snapshot.rigs;
       const chains = snapshot.chains;

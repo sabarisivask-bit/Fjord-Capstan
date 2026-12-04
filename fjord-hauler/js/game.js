@@ -15,6 +15,7 @@
     BargeController,
     CapstanRigManager,
     ChainManager,
+    HaulProgressionManager,
   } = FjordHauler;
 
   /**
@@ -189,12 +190,14 @@
         hudUpdate: new Set(),
         progressChange: new Set(),
         rigInteract: new Set(),
+        progressionEvent: new Set(),
       };
 
       this.saveData = this.loadSaveData();
       this.selectedLevelIndex = this.getDefaultLevelIndex();
       this.navigationOrigin = GAME_STATES.MENU;
       this.lastCompletion = null;
+      this.lastGameOverReason = 'The countdown expired before completing all hauling checkpoints.';
       this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
       this.score = 0;
 
@@ -205,6 +208,8 @@
       this.rigManager = new CapstanRigManager();
       this.rigManager.loadLevel(this.getSelectedLevel());
       this.chainManager = new ChainManager();
+      this.progression = new HaulProgressionManager();
+      this.progression.loadLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
@@ -352,7 +357,8 @@
           this.state,
           this.barge.getSnapshot(),
           this.rigManager.getSnapshot(),
-          this.chainManager.getSnapshot()
+          this.chainManager.getSnapshot(),
+          this.progression.getSnapshot()
         );
         this.rafId = global.requestAnimationFrame(tick);
       };
@@ -374,7 +380,7 @@
       const envScale = this.state === GAME_STATES.PAUSED ? 0.25 : 1;
       const activeLevel = this.getSelectedLevel();
 
-      if (this.state === GAME_STATES.PLAYING) {
+      if (this.state === GAME_STATES.PLAYING && !this.modalOpen) {
         const axes = this.input.getAxes();
         this.barge.update(
           dt,
@@ -400,7 +406,45 @@
           this.wasHauling = haulingNow;
           this.audio.playUiCue(haulingNow ? 'confirm' : 'click');
         }
+
+        const progEvent = this.progression.update(
+          dt,
+          this.barge.getSnapshot(),
+          this.chainManager.getSnapshot(),
+          activeLevel
+        );
+        this.score = this.progression.score;
+
+        if (progEvent) {
+          if (progEvent.type === 'checkpoint') {
+            const maxCap =
+              activeLevel.timeLimitSeconds + CONFIG.timer.maxBonusOverStartSeconds;
+            this.timerRemaining = Math.min(maxCap, this.timerRemaining + progEvent.timeBonus);
+            this.audio.playUiCue(progEvent.allCompleted ? 'complete' : 'confirm');
+            this.emit('progressionEvent', progEvent);
+
+            if (progEvent.allCompleted) {
+              const finalScore = this.progression.finalizeLevelScore(this.timerRemaining);
+              this.score = finalScore;
+              this.completeLevel(activeLevel.id, finalScore);
+              this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());
+              return;
+            }
+          } else if (progEvent.type === 'combo_reset') {
+            this.audio.playUiCue('locked');
+            this.emit('progressionEvent', progEvent);
+          }
+        }
+
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
+        if (this.timerRemaining <= 0) {
+          this.triggerGameOver(
+            'Time expired before completing all hauling checkpoints.'
+          );
+          this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());
+          return;
+        }
+
         this.emit('hudUpdate', this.getHudSnapshot());
       } else {
         this.wasHauling = false;
@@ -411,10 +455,28 @@
             this.state === GAME_STATES.READY ? this.barge.getSnapshot() : null,
             activeLevel
           );
+          this.progression.update(
+            dt * envScale,
+            null,
+            null,
+            activeLevel
+          );
         }
       }
 
       this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());
+    }
+
+    triggerGameOver(reason = 'The countdown expired before completing the haul.') {
+      this.lastGameOverReason = reason;
+      this.audio.playUiCue('locked');
+      this.setState(GAME_STATES.GAME_OVER);
+    }
+
+    getTimerWarningState() {
+      if (this.timerRemaining <= CONFIG.timer.criticalThresholdSeconds) return 'critical';
+      if (this.timerRemaining <= CONFIG.timer.warningThresholdSeconds) return 'warning';
+      return 'normal';
     }
 
     /**
@@ -458,6 +520,10 @@
       const res = this.chainManager.disconnect(rigId);
       if (res.success) {
         this.rigManager.selectedRig = this.rigManager.findAnyActiveRig();
+        const comboEvent = this.progression.onChainDisconnected();
+        if (comboEvent) {
+          this.emit('progressionEvent', comboEvent);
+        }
         this.audio.playUiCue('click');
         this.emit('hudUpdate', this.getHudSnapshot());
       } else {
@@ -537,6 +603,7 @@
         this.barge.resetForLevel(level);
         this.chainManager.clearAll();
         this.rigManager.loadLevel(level);
+        this.progression.loadLevel(level);
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
         this.chainManager.clearAll();
@@ -561,6 +628,7 @@
         level: this.getSelectedLevel(),
         navigationOrigin: this.navigationOrigin,
         completion: this.lastCompletion,
+        gameOverReason: this.lastGameOverReason,
       });
       this.emit('hudUpdate', this.getHudSnapshot());
       return true;
@@ -598,6 +666,7 @@
       this.barge.resetForLevel(CONFIG.levels[idx]);
       this.chainManager.clearAll();
       this.rigManager.loadLevel(CONFIG.levels[idx]);
+      this.progression.loadLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
       return true;
     }
@@ -681,7 +750,11 @@
     }
 
     completeCurrentLevel() {
-      return this.completeLevel(this.getSelectedLevel().id);
+      const achieved =
+        this.progression && this.progression.score > 0
+          ? this.progression.finalizeLevelScore(this.timerRemaining)
+          : undefined;
+      return this.completeLevel(this.getSelectedLevel().id, achieved);
     }
 
     resetProgress() {
@@ -697,6 +770,7 @@
       this.barge.resetForLevel(this.getSelectedLevel());
       this.chainManager.clearAll();
       this.rigManager.loadLevel(this.getSelectedLevel());
+      this.progression.loadLevel(this.getSelectedLevel());
       this.renderer.setLevel(this.getSelectedLevel());
       this.persistSaveData();
       this.emit('progressChange', this.getProgress());
@@ -737,9 +811,11 @@
       return {
         level: this.getSelectedLevel(),
         timerRemaining: this.timerRemaining,
+        timerState: this.getTimerWarningState(),
         score: this.score,
         rigs: this.rigManager.getSnapshot(),
         chains: this.chainManager.getSnapshot(),
+        progression: this.progression.getSnapshot(),
       };
     }
 
