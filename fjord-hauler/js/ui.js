@@ -247,6 +247,11 @@
         hudTensionMetric: document.getElementById('hud-tension-metric'),
         hudTensionValue: document.getElementById('hud-tension-value'),
         hudTensionFill: document.getElementById('hud-tension-fill'),
+        hudHaulMetric: document.getElementById('hud-haul-metric'),
+        hudHaulStatus: document.getElementById('hud-haul-status'),
+        hudHaulProgress: document.getElementById('hud-haul-progress'),
+        hudHaulFill: document.getElementById('hud-haul-fill'),
+        haulBtn: document.getElementById('btn-haul'),
         rigInteractBtn: document.getElementById('btn-rig-interact'),
         disconnectChainBtn: document.getElementById('btn-disconnect-chain'),
         controlTutorial: document.getElementById('control-tutorial'),
@@ -723,6 +728,11 @@
           hudTensionMetric,
           hudTensionValue,
           hudTensionFill,
+          hudHaulMetric,
+          hudHaulStatus,
+          hudHaulProgress,
+          hudHaulFill,
+          haulBtn,
           disconnectChainBtn,
         } = this.dom;
 
@@ -748,6 +758,43 @@
         }
         if (disconnectChainBtn) {
           disconnectChainBtn.disabled = !chains.hasActiveChain;
+        }
+
+        const haulPct = chains.hasActiveChain ? chains.haulProgressPercent || 0 : 0;
+        let haulState = 'unavailable';
+        let haulLabel = 'HAUL · NO CHAIN';
+
+        if (chains.haulBlockedUnsafe) {
+          haulState = 'unsafe';
+          haulLabel = 'UNSAFE TENSION';
+        } else if (chains.isHauling) {
+          haulState = 'hauling';
+          haulLabel = 'HAULING';
+        } else if (chains.arrived) {
+          haulState = 'arrived';
+          haulLabel = 'DOCKED AT RIG';
+        } else if (chains.canHaul) {
+          haulState = 'ready';
+          haulLabel = 'HAUL · READY [SPACE]';
+        }
+
+        if (hudHaulMetric) {
+          hudHaulMetric.setAttribute('data-haul-state', haulState);
+        }
+        if (hudHaulStatus) {
+          hudHaulStatus.textContent = haulLabel;
+        }
+        if (hudHaulProgress) {
+          hudHaulProgress.textContent = `${haulPct}%`;
+        }
+        if (hudHaulFill) {
+          hudHaulFill.style.width = `${haulPct}%`;
+        }
+        if (haulBtn) {
+          haulBtn.disabled = !chains.canHaul && !chains.isHauling;
+          haulBtn.classList.toggle('is-available', Boolean(chains.canHaul));
+          haulBtn.classList.toggle('is-hauling', Boolean(chains.isHauling));
+          haulBtn.classList.toggle('is-unsafe', Boolean(chains.haulBlockedUnsafe));
         }
       }
     }

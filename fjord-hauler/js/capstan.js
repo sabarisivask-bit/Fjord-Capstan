@@ -57,6 +57,7 @@
       this.y = ny * logicalWaterHeight;
 
       this.active = Boolean(spec.activeByDefault);
+      this.hauling = false;
       this.highlighted = false;
       this.distanceToBarge = Infinity;
 
@@ -105,13 +106,15 @@
         CONFIG.capstan.bobAmplitude *
         ampScale;
 
-      const spinSpeed = this.active
-        ? CONFIG.capstan.drumActiveSpeed
-        : CONFIG.capstan.drumIdleSpeed;
+      const spinSpeed = this.hauling
+        ? CONFIG.capstan.drumHaulSpeed
+        : this.active
+          ? CONFIG.capstan.drumActiveSpeed
+          : CONFIG.capstan.drumIdleSpeed;
       this.drumAngle = (this.drumAngle + spinSpeed * dt) % (Math.PI * 2);
 
       if (this.active) {
-        this.ropePhase += dt * 3.2;
+        this.ropePhase += dt * (this.hauling ? 6.2 : 3.2);
       }
 
       if (this.activationPulse > 0) {
@@ -280,8 +283,9 @@
     }
 
     drawSingleRig(ctx, rig, x, y, scale, elapsed) {
+      const shudderX = rig.hauling ? Math.sin(elapsed * 32 + rig.bobPhase) * 0.65 : 0;
       ctx.save();
-      ctx.translate(x, y + rig.bobOffset);
+      ctx.translate(x + shudderX, y + rig.bobOffset);
       ctx.scale(scale, scale);
 
       // 1. Interaction range ring & active/selected halo on the water
@@ -318,9 +322,15 @@
 
     drawStatusRing(ctx, rig, elapsed) {
       if (rig.active) {
-        const pulse = 0.65 + 0.35 * Math.sin(elapsed * 3.4 + rig.bobPhase);
-        ctx.strokeStyle = `rgba(94, 228, 207, ${(0.48 * pulse).toFixed(3)})`;
-        ctx.lineWidth = 2.2;
+        const pulseSpeed = rig.hauling ? 6.4 : 3.4;
+        const pulse = 0.65 + 0.35 * Math.sin(elapsed * pulseSpeed + rig.bobPhase);
+        const arrived = rig.distanceToBarge <= 78;
+        ctx.strokeStyle = rig.hauling
+          ? `rgba(121, 207, 229, ${(0.72 * pulse).toFixed(3)})`
+          : arrived
+            ? `rgba(139, 240, 223, ${(0.75 * pulse).toFixed(3)})`
+            : `rgba(94, 228, 207, ${(0.48 * pulse).toFixed(3)})`;
+        ctx.lineWidth = rig.hauling ? 2.8 : 2.2;
         ctx.beginPath();
         ctx.ellipse(0, 2, 46, 30, 0, 0, Math.PI * 2);
         ctx.stroke();

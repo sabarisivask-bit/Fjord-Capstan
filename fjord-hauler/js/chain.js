@@ -42,12 +42,36 @@
       this.segmentLength = this.restLength / this.segmentCount;
 
       this.endpointDistance = initialDist;
+      this.initialDistance = Math.max(initialDist, CONFIG.hauling.minHauledLength + 56);
       this.tension = 0;
       this.isWarning = false;
       this.isCritical = false;
+      this.isHauling = false;
+      this.haulBlockedUnsafe = false;
+      this.arrived = initialDist <= CONFIG.hauling.arrivalDistance;
+      this.haulFlow = 0;
+      this.haulProgress = this.computeHaulProgress();
       this.connectFlash = 1;
 
       this.initNodes(rigPoint, bargeAnchor);
+    }
+
+    computeHaulProgress() {
+      const arrival = CONFIG.hauling.arrivalDistance;
+      const span = Math.max(40, this.initialDistance - arrival);
+      return clamp(1 - (this.endpointDistance - arrival) / span, 0, 1);
+    }
+
+    reelIn(dt) {
+      if (this.isWarning) {
+        return;
+      }
+      const rateScale = this.endpointDistance > this.restLength + 20 ? 0.4 : 1;
+      this.restLength = Math.max(
+        CONFIG.hauling.minHauledLength,
+        this.restLength - CONFIG.hauling.reelSpeed * rateScale * dt
+      );
+      this.segmentLength = this.restLength / this.segmentCount;
     }
 
     initNodes(startPt, endPt) {
@@ -83,6 +107,11 @@
         bargeAnchor.x - rigPoint.x,
         bargeAnchor.y - rigPoint.y
       );
+      if (this.endpointDistance > this.initialDistance) {
+        this.initialDistance = this.endpointDistance;
+      }
+      this.arrived = this.endpointDistance <= CONFIG.hauling.arrivalDistance;
+      this.haulProgress = this.computeHaulProgress();
 
       // Compute bounded tension (0..1) from slack sag up to max safe length
       const slackThreshold = this.restLength * 0.62;
@@ -254,21 +283,77 @@
       return { success: true, rig: removed.rig };
     }
 
+    getHaulTargetChain() {
+      if (!this.chains.length) return null;
+      let best = this.chains[0];
+      for (let i = 1; i < this.chains.length; i += 1) {
+        if (this.chains[i].endpointDistance < best.endpointDistance) {
+          best = this.chains[i];
+        }
+      }
+      return best;
+    }
+
     clearAll() {
       this.chains.forEach((c) => {
         if (c.rig) {
           c.rig.active = false;
+          c.rig.hauling = false;
         }
       });
       this.chains = [];
     }
 
     /**
-     * Update all connected chains and gently prevent unrealistic infinite stretching.
+     * Update all connected chains, apply controlled hauling pull when requested,
+     * and gently prevent unrealistic infinite stretching.
      */
-    update(dt, elapsed, bargeController, level) {
+    update(dt, elapsed, bargeController, level, isHaulRequested = false) {
       if (!this.chains.length || !bargeController) return;
       const env = (level && level.environment) || CONFIG.levels[0].environment;
+
+      for (let i = 0; i < this.chains.length; i += 1) {
+        this.chains[i].isHauling = false;
+        this.chains[i].haulBlockedUnsafe = false;
+        if (this.chains[i].rig) {
+          this.chains[i].rig.hauling = false;
+        }
+      }
+
+      const haulTarget = this.getHaulTargetChain();
+      if (isHaulRequested && haulTarget) {
+        if (haulTarget.tension >= CONFIG.hauling.unsafeTensionLimit) {
+          haulTarget.haulBlockedUnsafe = true;
+        } else if (haulTarget.endpointDistance > CONFIG.hauling.arrivalDistance) {
+          const rigPt = haulTarget.rig.getAttachmentPoint();
+          const bargePt = bargeController.getAttachmentPoint(haulTarget.attachEnd);
+          const dx = rigPt.x - bargePt.x;
+          const dy = rigPt.y - bargePt.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 0.001) {
+            const safetyFactor =
+              haulTarget.tension > CONFIG.chain.warningThreshold
+                ? clamp(
+                    1 -
+                      (haulTarget.tension - CONFIG.chain.warningThreshold) /
+                        Math.max(
+                          0.05,
+                          CONFIG.hauling.unsafeTensionLimit - CONFIG.chain.warningThreshold
+                        ),
+                    0.18,
+                    1
+                  )
+                : 1;
+
+            haulTarget.isHauling = true;
+            haulTarget.rig.hauling = true;
+            haulTarget.haulFlow = (haulTarget.haulFlow + dt * 1.9) % 1;
+            haulTarget.reelIn(dt);
+            bargeController.applyHaulPull(dx / dist, dy / dist, safetyFactor, dt);
+          }
+        }
+      }
 
       for (let i = 0; i < this.chains.length; i += 1) {
         const chain = this.chains[i];
@@ -313,6 +398,14 @@
         if (c.isCritical) isCritical = true;
       }
 
+      const targetChain = this.getHaulTargetChain();
+      const canHaul = Boolean(
+        targetChain &&
+          !targetChain.arrived &&
+          targetChain.tension < CONFIG.hauling.unsafeTensionLimit
+      );
+      const haulProgress = targetChain ? targetChain.haulProgress : 0;
+
       return {
         chains: this.chains,
         connectedCount: this.chains.length,
@@ -321,6 +414,13 @@
         tensionPercent: Math.round(maxTension * 100),
         isWarning,
         isCritical,
+        canHaul,
+        isHauling: Boolean(targetChain && targetChain.isHauling),
+        haulBlockedUnsafe: Boolean(targetChain && targetChain.haulBlockedUnsafe),
+        arrived: Boolean(targetChain && targetChain.arrived),
+        haulProgress,
+        haulProgressPercent: Math.round(haulProgress * 100),
+        haulTargetRig: targetChain ? targetChain.rig : null,
       };
     }
   }
@@ -441,6 +541,25 @@
         ctx.arc(0, -linkWidth * 0.12, linkLen * 0.28, Math.PI * 1.1, Math.PI * 1.9);
         ctx.stroke();
 
+        ctx.restore();
+      }
+
+      // 3b. Animated directional haul pulses moving toward the capstan rig while hauling
+      if (chain.isHauling && screenNodes.length >= 2) {
+        ctx.save();
+        for (let p = 0; p < 3; p += 1) {
+          const t = ((1 - chain.haulFlow + p / 3) % 1 + 1) % 1;
+          const fIdx = t * (screenNodes.length - 1);
+          const i0 = Math.min(screenNodes.length - 2, Math.floor(fIdx));
+          const frac = fIdx - i0;
+          const px = lerp(screenNodes[i0].x, screenNodes[i0 + 1].x, frac);
+          const py = lerp(screenNodes[i0].y, screenNodes[i0 + 1].y, frac);
+
+          ctx.fillStyle = 'rgba(139, 240, 223, 0.9)';
+          ctx.beginPath();
+          ctx.arc(px, py, 3.4 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 

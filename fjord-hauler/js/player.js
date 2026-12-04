@@ -30,6 +30,7 @@
         backward: false,
         left: false,
         right: false,
+        haul: false,
       };
       this.activePointers = new Map();
       this.onFirstInputCallback = null;
@@ -64,6 +65,7 @@
       this.touchControls.backward = false;
       this.touchControls.left = false;
       this.touchControls.right = false;
+      this.touchControls.haul = false;
       this.activePointers.clear();
       this.syncTouchButtonStates();
     }
@@ -109,7 +111,7 @@
       const code = this.normalizeKey(event.key);
       if (!code) return;
 
-      if (event.key.startsWith('Arrow')) {
+      if (event.key.startsWith('Arrow') || event.key === ' ') {
         event.preventDefault();
       }
 
@@ -145,6 +147,8 @@
         case 'D':
         case 'ArrowRight':
           return 'right';
+        case ' ':
+          return 'haul';
         default:
           return null;
       }
@@ -188,6 +192,7 @@
       this.touchControls.backward = false;
       this.touchControls.left = false;
       this.touchControls.right = false;
+      this.touchControls.haul = false;
 
       this.activePointers.forEach((ctrl) => {
         if (ctrl in this.touchControls) {
@@ -209,18 +214,19 @@
     }
 
     /**
-     * Return normalized throttle (-1..1) and steer (-1..1) axes.
-     * @returns {{ throttle: number, steer: number, hasInput: boolean }}
+     * Return normalized throttle (-1..1), steer (-1..1), and haul hold state.
+     * @returns {{ throttle: number, steer: number, haul: boolean, hasInput: boolean }}
      */
     getAxes() {
       if (!this.active) {
-        return { throttle: 0, steer: 0, hasInput: false };
+        return { throttle: 0, steer: 0, haul: false, hasInput: false };
       }
 
       const fwd = this.keys.has('forward') || this.touchControls.forward;
       const bwd = this.keys.has('backward') || this.touchControls.backward;
       const left = this.keys.has('left') || this.touchControls.left;
       const right = this.keys.has('right') || this.touchControls.right;
+      const haul = this.keys.has('haul') || this.touchControls.haul;
 
       const throttle = (fwd ? 1 : 0) - (bwd ? 1 : 0);
       const steer = (right ? 1 : 0) - (left ? 1 : 0);
@@ -228,7 +234,8 @@
       return {
         throttle,
         steer,
-        hasInput: throttle !== 0 || steer !== 0,
+        haul,
+        hasInput: throttle !== 0 || steer !== 0 || haul,
       };
     }
   }
@@ -344,6 +351,32 @@
 
       // Emit & update wake trail behind stern
       this.updateWake(dt, fx, fy);
+    }
+
+    /**
+     * Apply controlled capstan hauling acceleration toward an active rig.
+     * Preserves momentum, water drag, steering, and channel boundaries.
+     * @param {number} ux - Unit vector X toward rig
+     * @param {number} uy - Unit vector Y toward rig
+     * @param {number} safetyFactor - 0..1 tension-limited pull multiplier
+     * @param {number} dt
+     */
+    applyHaulPull(ux, uy, safetyFactor, dt) {
+      if (safetyFactor <= 0.01) return;
+
+      const currentAlongPull = this.vx * ux + this.vy * uy;
+      const maxPull = CONFIG.hauling.maxHaulSpeed * safetyFactor;
+
+      if (currentAlongPull < maxPull) {
+        const pullAccel = CONFIG.hauling.pullAcceleration * safetyFactor;
+        const deltaV = Math.min(pullAccel * dt, maxPull - currentAlongPull);
+        this.vx += ux * deltaV;
+        this.vy += uy * deltaV;
+      }
+
+      this.speed = Math.hypot(this.vx, this.vy);
+      this.forwardSpeed =
+        this.vx * Math.cos(this.angle) + this.vy * Math.sin(this.angle);
     }
 
     constrainToChannel(env) {

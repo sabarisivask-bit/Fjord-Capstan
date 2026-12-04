@@ -209,6 +209,7 @@
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
       this.modalOpen = false;
+      this.wasHauling = false;
 
       this.rafId = null;
       this.lastTimestamp = 0;
@@ -374,9 +375,10 @@
       const activeLevel = this.getSelectedLevel();
 
       if (this.state === GAME_STATES.PLAYING) {
+        const axes = this.input.getAxes();
         this.barge.update(
           dt,
-          this.input.getAxes(),
+          axes,
           activeLevel,
           this.renderer.elapsed
         );
@@ -384,7 +386,8 @@
           dt,
           this.renderer.elapsed,
           this.barge,
-          activeLevel
+          activeLevel,
+          Boolean(axes.haul)
         );
         this.rigManager.update(
           dt,
@@ -392,15 +395,23 @@
           this.barge.getSnapshot(),
           activeLevel
         );
+        const haulingNow = Boolean(this.chainManager.getSnapshot().isHauling);
+        if (haulingNow !== this.wasHauling) {
+          this.wasHauling = haulingNow;
+          this.audio.playUiCue(haulingNow ? 'confirm' : 'click');
+        }
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
         this.emit('hudUpdate', this.getHudSnapshot());
-      } else if (this.state === GAME_STATES.READY || this.state === GAME_STATES.PAUSED) {
-        this.rigManager.update(
-          dt * envScale,
-          this.renderer.elapsed,
-          this.state === GAME_STATES.READY ? this.barge.getSnapshot() : null,
-          activeLevel
-        );
+      } else {
+        this.wasHauling = false;
+        if (this.state === GAME_STATES.READY || this.state === GAME_STATES.PAUSED) {
+          this.rigManager.update(
+            dt * envScale,
+            this.renderer.elapsed,
+            this.state === GAME_STATES.READY ? this.barge.getSnapshot() : null,
+            activeLevel
+          );
+        }
       }
 
       this.renderer.update(dt * envScale, this.state, this.barge.getSnapshot());

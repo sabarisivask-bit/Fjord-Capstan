@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 06 · Anchor Chains</span>
+          <span class="footer-meta">Phase 07 · Barge Hauling</span>
         </footer>
       </section>
     </main>
@@ -170,7 +170,7 @@
 
         <div class="phase-notice">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span>Anchor chain physics active — full hauling &amp; scoring arrive in upcoming phases.</span>
+          <span>Capstan hauling active — connect a rig (<kbd>E</kbd>) and hold <kbd>Space</kbd> to reel in your barge.</span>
         </div>
 
         <div class="panel-actions-row">
@@ -221,6 +221,16 @@
               <div class="hud-tension-fill" id="hud-tension-fill" style="width: 0%"></div>
             </div>
           </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--haul" id="hud-haul-metric" data-haul-state="unavailable">
+            <div class="hud-tension-header">
+              <span class="hud-label" id="hud-haul-status">HAUL · CONNECT RIG</span>
+              <strong class="hud-value tabular-nums hud-tension-value" id="hud-haul-progress">0%</strong>
+            </div>
+            <div class="hud-tension-track" aria-hidden="true">
+              <div class="hud-haul-fill" id="hud-haul-fill" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
 
         <div class="hud-actions">
@@ -242,6 +252,7 @@
           <div class="tutorial-key-row"><kbd>S</kbd> / <kbd>↓</kbd> <span>Reverse Thrust</span></div>
           <div class="tutorial-key-row"><kbd>A D</kbd> / <kbd>← →</kbd> <span>Steer Port &amp; Starboard</span></div>
           <div class="tutorial-key-row"><kbd>E</kbd> <span>Connect Chain to Nearby Rig</span></div>
+          <div class="tutorial-key-row"><kbd>Space</kbd> <span>Hold to Haul Barge Toward Rig</span></div>
           <div class="tutorial-key-row"><kbd>X</kbd> <span>Disconnect Active Chain</span></div>
         </div>
         <p class="tutorial-touch-note">On touchscreens, use the on-screen helm pads below.</p>
@@ -260,7 +271,7 @@
 
         <div class="foundation-pill glass-chip">
           <span class="notice-dot" aria-hidden="true"></span>
-          <span class="hud-hint-text"><kbd>W A S D</kbd> Helm · <kbd>E</kbd> Connect · <kbd>X</kbd> Disconnect</span>
+          <span class="hud-hint-text"><kbd>W A S D</kbd> Helm · <kbd>E</kbd> Connect · <kbd>Space</kbd> Haul · <kbd>X</kbd> Disconnect</span>
           <button
             id="btn-disconnect-chain"
             type="button"
@@ -275,7 +286,18 @@
           </button>
         </div>
 
-        <div class="touch-helm-cluster touch-helm-cluster--throttle" role="group" aria-label="Throttle and Rig Interaction Controls">
+        <div class="touch-helm-cluster touch-helm-cluster--throttle" role="group" aria-label="Throttle, Haul, and Rig Interaction Controls">
+          <button
+            id="btn-haul"
+            type="button"
+            class="helm-btn helm-btn--haul"
+            data-control="haul"
+            aria-label="Hold to Haul Barge"
+            aria-pressed="false"
+            disabled
+          >
+            <span class="helm-haul-label">HAUL</span>
+          </button>
           <button
             id="btn-rig-interact"
             type="button"
@@ -395,6 +417,7 @@
         <div class="controls-strip">
           <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> <span>Steer &amp; Throttle</span></div>
           <div class="control-item"><kbd>E</kbd> <span>Connect Chain</span></div>
+          <div class="control-item"><kbd>Space</kbd> <span>Hold to Haul</span></div>
           <div class="control-item"><kbd>X</kbd> <span>Disconnect Chain</span></div>
           <div class="control-item"><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause</span></div>
           <div class="control-item"><kbd>M</kbd> <span>Mute Audio</span></div>

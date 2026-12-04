@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.6.0',
-      phase: 'Phase 06 — Anchor Chain & Rope Physics',
+      version: '0.7.0',
+      phase: 'Phase 07 — Barge Hauling Mechanics',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -79,7 +79,8 @@
     capstan: Object.freeze({
       defaultInteractionRadius: 132,
       drumIdleSpeed: 0.25,
-      drumActiveSpeed: 2.35,
+      drumActiveSpeed: 1.45,
+      drumHaulSpeed: 4.8,
       bobAmplitude: 2.6,
       woodBaseDark: '#4B2E1B',
       woodBaseLight: '#7D5132',
@@ -107,6 +108,16 @@
       linkHighlight: '#D4E9F4',
       warningColor: '#F6AE55',
       criticalColor: '#FF6E6E',
+    }),
+
+    hauling: Object.freeze({
+      pullAcceleration: 205,
+      maxHaulSpeed: 155,
+      reelSpeed: 46,
+      minHauledLength: 62,
+      arrivalDistance: 58,
+      alignTorqueRate: 1.4,
+      unsafeTensionLimit: 0.94,
     }),
 
     player: Object.freeze({
