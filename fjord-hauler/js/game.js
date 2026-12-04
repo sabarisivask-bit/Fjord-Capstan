@@ -16,6 +16,7 @@
     CapstanRigManager,
     ChainManager,
     HaulProgressionManager,
+    ObstacleManager,
   } = FjordHauler;
 
   /**
@@ -191,6 +192,7 @@
         progressChange: new Set(),
         rigInteract: new Set(),
         progressionEvent: new Set(),
+        obstacleEvent: new Set(),
       };
 
       this.saveData = this.loadSaveData();
@@ -210,6 +212,8 @@
       this.chainManager = new ChainManager();
       this.progression = new HaulProgressionManager();
       this.progression.loadLevel(this.getSelectedLevel());
+      this.obstacleManager = new ObstacleManager();
+      this.obstacleManager.loadLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.renderer.setLevel(this.getSelectedLevel());
@@ -358,7 +362,8 @@
           this.barge.getSnapshot(),
           this.rigManager.getSnapshot(),
           this.chainManager.getSnapshot(),
-          this.progression.getSnapshot()
+          this.progression.getSnapshot(),
+          this.obstacleManager.getSnapshot()
         );
         this.rafId = global.requestAnimationFrame(tick);
       };
@@ -395,6 +400,25 @@
           activeLevel,
           Boolean(axes.haul)
         );
+        const collisionEvent = this.obstacleManager.update(
+          dt,
+          this.renderer.elapsed,
+          this.barge,
+          this.rigManager,
+          activeLevel
+        );
+        if (collisionEvent) {
+          const penaltyResult = this.progression.applyObstaclePenalty(
+            collisionEvent.scorePenalty,
+            collisionEvent.comboPenaltyStep
+          );
+          this.score = this.progression.score;
+          this.audio.playUiCue('locked');
+          this.emit('obstacleEvent', {
+            ...collisionEvent,
+            ...penaltyResult,
+          });
+        }
         this.rigManager.update(
           dt,
           this.renderer.elapsed,
@@ -457,6 +481,13 @@
           );
           this.progression.update(
             dt * envScale,
+            null,
+            null,
+            activeLevel
+          );
+          this.obstacleManager.update(
+            dt * envScale,
+            this.renderer.elapsed,
             null,
             null,
             activeLevel
@@ -604,6 +635,7 @@
         this.chainManager.clearAll();
         this.rigManager.loadLevel(level);
         this.progression.loadLevel(level);
+        this.obstacleManager.loadLevel(level);
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
         this.chainManager.clearAll();
@@ -667,6 +699,7 @@
       this.chainManager.clearAll();
       this.rigManager.loadLevel(CONFIG.levels[idx]);
       this.progression.loadLevel(CONFIG.levels[idx]);
+      this.obstacleManager.loadLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
       return true;
     }
@@ -771,6 +804,7 @@
       this.chainManager.clearAll();
       this.rigManager.loadLevel(this.getSelectedLevel());
       this.progression.loadLevel(this.getSelectedLevel());
+      this.obstacleManager.loadLevel(this.getSelectedLevel());
       this.renderer.setLevel(this.getSelectedLevel());
       this.persistSaveData();
       this.emit('progressChange', this.getProgress());
@@ -816,6 +850,7 @@
         rigs: this.rigManager.getSnapshot(),
         chains: this.chainManager.getSnapshot(),
         progression: this.progression.getSnapshot(),
+        obstacles: this.obstacleManager.getSnapshot(),
       };
     }
 

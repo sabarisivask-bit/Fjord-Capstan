@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.8.0',
-      phase: 'Phase 08 — Combo System & Hauling Score',
+      version: '0.9.0',
+      phase: 'Phase 09 — Iceberg Collision & Obstacle System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -118,6 +118,20 @@
       arrivalDistance: 58,
       alignTorqueRate: 1.4,
       unsafeTensionLimit: 0.94,
+    }),
+
+    obstacles: Object.freeze({
+      scorePenalty: 100,
+      comboPenaltyStep: 1,
+      speedRetentionOnHit: 0.5,
+      bounceSpeed: 42,
+      impactCooldownSeconds: 1.15,
+      nearWarningDistance: 108,
+      dangerWarningDistance: 56,
+      shakeDuration: 0.28,
+      shakeAmplitude: 5.5,
+      maxParticles: 48,
+      rigSolidRadius: 12,
     }),
 
     player: Object.freeze({
@@ -237,6 +251,11 @@
           Object.freeze({ id: 'ch1-cp-2', code: 'CP-02', name: 'East Drift Gate', nx: 0.66, ny: 0.46, radius: 54 }),
           Object.freeze({ id: 'ch1-cp-3', code: 'CP-03', name: 'South Basin Berth', nx: 0.38, ny: 0.74, radius: 56 }),
         ]),
+        icebergs: Object.freeze([
+          Object.freeze({ id: 'ch1-ice-1', size: 'small', nx: 0.52, ny: 0.24, variant: 0 }),
+          Object.freeze({ id: 'ch1-ice-2', size: 'small', nx: 0.23, ny: 0.56, variant: 1 }),
+          Object.freeze({ id: 'ch1-ice-3', size: 'small', nx: 0.76, ny: 0.72, variant: 2 }),
+        ]),
       }),
       Object.freeze({
         id: 2,
@@ -289,6 +308,12 @@
           Object.freeze({ id: 'ch2-cp-1', code: 'CP-01', name: 'West Shelf Gate', nx: 0.40, ny: 0.30, radius: 54 }),
           Object.freeze({ id: 'ch2-cp-2', code: 'CP-02', name: 'Ice Wall Pass', nx: 0.62, ny: 0.46, radius: 54 }),
           Object.freeze({ id: 'ch2-cp-3', code: 'CP-03', name: 'Strait Harbor Gate', nx: 0.42, ny: 0.74, radius: 56 }),
+        ]),
+        icebergs: Object.freeze([
+          Object.freeze({ id: 'ch2-ice-1', size: 'medium', nx: 0.56, ny: 0.24, variant: 1 }),
+          Object.freeze({ id: 'ch2-ice-2', size: 'large', nx: 0.31, ny: 0.52, variant: 0 }),
+          Object.freeze({ id: 'ch2-ice-3', size: 'medium', nx: 0.71, ny: 0.66, variant: 2 }),
+          Object.freeze({ id: 'ch2-ice-4', size: 'small', nx: 0.58, ny: 0.78, variant: 3 }),
         ]),
       }),
       Object.freeze({
@@ -345,6 +370,13 @@
           Object.freeze({ id: 'ch3-cp-3', code: 'CP-03', name: 'Crosswind Channel', nx: 0.35, ny: 0.68, radius: 52 }),
           Object.freeze({ id: 'ch3-cp-4', code: 'CP-04', name: 'Leeward Harbor Berth', nx: 0.64, ny: 0.74, radius: 54 }),
         ]),
+        icebergs: Object.freeze([
+          Object.freeze({ id: 'ch3-ice-1', size: 'medium', nx: 0.50, ny: 0.24, variant: 0, drift: Object.freeze({ axis: 'x', amplitudeX: 38, amplitudeY: 0, speed: 0.55, phase: 0.2 }) }),
+          Object.freeze({ id: 'ch3-ice-2', size: 'small', nx: 0.30, ny: 0.48, variant: 1, drift: Object.freeze({ axis: 'y', amplitudeX: 0, amplitudeY: 22, speed: 0.65, phase: 1.4 }) }),
+          Object.freeze({ id: 'ch3-ice-3', size: 'medium', nx: 0.70, ny: 0.52, variant: 2, drift: Object.freeze({ axis: 'x', amplitudeX: 32, amplitudeY: 0, speed: 0.5, phase: 2.6 }) }),
+          Object.freeze({ id: 'ch3-ice-4', size: 'small', nx: 0.50, ny: 0.74, variant: 3, drift: Object.freeze({ axis: 'x', amplitudeX: 28, amplitudeY: 10, speed: 0.48, phase: 0.9 }) }),
+          Object.freeze({ id: 'ch3-ice-5', size: 'large', nx: 0.24, ny: 0.22, variant: 4 }),
+        ]),
       }),
       Object.freeze({
         id: 4,
@@ -399,6 +431,15 @@
           Object.freeze({ id: 'ch4-cp-2', code: 'CP-02', name: 'Berg Alley Pass', nx: 0.58, ny: 0.40, radius: 52 }),
           Object.freeze({ id: 'ch4-cp-3', code: 'CP-03', name: 'Mist Turn Buoy', nx: 0.42, ny: 0.66, radius: 52 }),
           Object.freeze({ id: 'ch4-cp-4', code: 'CP-04', name: 'Floe Bend Berth', nx: 0.58, ny: 0.76, radius: 54 }),
+        ]),
+        icebergs: Object.freeze([
+          Object.freeze({ id: 'ch4-ice-1', size: 'large', nx: 0.60, ny: 0.62, variant: 0 }),
+          Object.freeze({ id: 'ch4-ice-2', size: 'medium', nx: 0.33, ny: 0.44, variant: 1 }),
+          Object.freeze({ id: 'ch4-ice-3', size: 'medium', nx: 0.67, ny: 0.50, variant: 2 }),
+          Object.freeze({ id: 'ch4-ice-4', size: 'small', nx: 0.45, ny: 0.72, variant: 3, drift: Object.freeze({ axis: 'x', amplitudeX: 24, amplitudeY: 0, speed: 0.6, phase: 0.4 }) }),
+          Object.freeze({ id: 'ch4-ice-5', size: 'spire', nx: 0.32, ny: 0.78, variant: 4 }),
+          Object.freeze({ id: 'ch4-ice-6', size: 'small', nx: 0.64, ny: 0.22, variant: 5 }),
+          Object.freeze({ id: 'ch4-ice-7', size: 'medium', nx: 0.50, ny: 0.84, variant: 6 }),
         ]),
       }),
       Object.freeze({
@@ -456,6 +497,16 @@
           Object.freeze({ id: 'ch5-cp-3', code: 'CP-03', name: 'Glacier Vault Pass', nx: 0.39, ny: 0.54, radius: 52 }),
           Object.freeze({ id: 'ch5-cp-4', code: 'CP-04', name: 'Storm Break Gate', nx: 0.61, ny: 0.62, radius: 52 }),
           Object.freeze({ id: 'ch5-cp-5', code: 'CP-05', name: 'Grand Harbor Berth', nx: 0.54, ny: 0.78, radius: 54 }),
+        ]),
+        icebergs: Object.freeze([
+          Object.freeze({ id: 'ch5-ice-1', size: 'large', nx: 0.50, ny: 0.19, variant: 0 }),
+          Object.freeze({ id: 'ch5-ice-2', size: 'medium', nx: 0.29, ny: 0.39, variant: 1, drift: Object.freeze({ axis: 'y', amplitudeX: 0, amplitudeY: 18, speed: 0.58, phase: 0.8 }) }),
+          Object.freeze({ id: 'ch5-ice-3', size: 'large', nx: 0.70, ny: 0.43, variant: 2 }),
+          Object.freeze({ id: 'ch5-ice-4', size: 'spire', nx: 0.50, ny: 0.32, variant: 3, drift: Object.freeze({ axis: 'x', amplitudeX: 26, amplitudeY: 0, speed: 0.62, phase: 1.7 }) }),
+          Object.freeze({ id: 'ch5-ice-5', size: 'medium', nx: 0.31, ny: 0.72, variant: 4 }),
+          Object.freeze({ id: 'ch5-ice-6', size: 'large', nx: 0.72, ny: 0.76, variant: 5 }),
+          Object.freeze({ id: 'ch5-ice-7', size: 'small', nx: 0.46, ny: 0.72, variant: 6, drift: Object.freeze({ axis: 'x', amplitudeX: 26, amplitudeY: 10, speed: 0.54, phase: 2.3 }) }),
+          Object.freeze({ id: 'ch5-ice-8', size: 'spire', nx: 0.64, ny: 0.18, variant: 7 }),
         ]),
       }),
     ]),

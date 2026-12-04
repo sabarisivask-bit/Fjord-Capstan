@@ -262,6 +262,8 @@
         hudHaulStatus: document.getElementById('hud-haul-status'),
         hudHaulProgress: document.getElementById('hud-haul-progress'),
         hudHaulFill: document.getElementById('hud-haul-fill'),
+        hudObstacleMetric: document.getElementById('hud-obstacle-metric'),
+        hudObstacleStatus: document.getElementById('hud-obstacle-status'),
         haulBtn: document.getElementById('btn-haul'),
         rigInteractBtn: document.getElementById('btn-rig-interact'),
         disconnectChainBtn: document.getElementById('btn-disconnect-chain'),
@@ -542,6 +544,10 @@
         this.handleProgressionEvent(evt);
       });
 
+      this.engine.on('obstacleEvent', (evt) => {
+        this.handleObstacleEvent(evt);
+      });
+
       this.engine.on('settingsChange', (settings) => {
         this.syncSettingsUI(settings);
       });
@@ -627,6 +633,23 @@
         this.lastComboCount = 0;
         this.showEventBanner('Combo Reset', detail, 'reset');
       }
+    }
+
+    handleObstacleEvent(evt) {
+      if (!evt || evt.type !== 'iceberg_collision') return;
+      const parts = [];
+      if (evt.scorePenalty > 0) {
+        parts.push(`-${evt.scorePenalty} pts`);
+      } else {
+        parts.push('Impact Brushed');
+      }
+      if (evt.previousCombo > evt.comboCount) {
+        parts.push(`Combo ${evt.comboCount}× (${evt.comboMultiplier.toFixed(2)}×)`);
+      } else {
+        parts.push('Speed Reduced');
+      }
+      this.lastComboCount = evt.comboCount || 0;
+      this.showEventBanner('Iceberg Collision', parts.join(' · '), 'warning');
     }
 
     triggerComboPop() {
@@ -940,6 +963,29 @@
           haulBtn.classList.toggle('is-available', Boolean(chains.canHaul));
           haulBtn.classList.toggle('is-hauling', Boolean(chains.isHauling));
           haulBtn.classList.toggle('is-unsafe', Boolean(chains.haulBlockedUnsafe));
+        }
+      }
+
+      const obstacles = snapshot.obstacles;
+      if (obstacles) {
+        const { hudObstacleMetric, hudObstacleStatus } = this.dom;
+        const proximity = obstacles.warningActive
+          ? 'impact'
+          : obstacles.proximityState || 'clear';
+
+        if (hudObstacleMetric) {
+          hudObstacleMetric.setAttribute('data-proximity', proximity);
+        }
+        if (hudObstacleStatus) {
+          if (obstacles.warningActive) {
+            hudObstacleStatus.textContent = 'Impact!';
+          } else if (obstacles.proximityState === 'danger') {
+            hudObstacleStatus.textContent = `Danger · ${obstacles.nearestDistance}m`;
+          } else if (obstacles.proximityState === 'near') {
+            hudObstacleStatus.textContent = `Near · ${obstacles.nearestDistance}m`;
+          } else {
+            hudObstacleStatus.textContent = 'Clear';
+          }
         }
       }
     }

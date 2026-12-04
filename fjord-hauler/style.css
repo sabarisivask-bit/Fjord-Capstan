@@ -1166,6 +1166,28 @@ body {
   min-width: 165px;
 }
 
+.hud-metric--obstacle {
+  min-width: 92px;
+}
+
+.hud-obstacle-status {
+  font-size: 0.84rem;
+  color: #9ed9e8;
+}
+
+.hud-metric--obstacle[data-proximity="near"] .hud-obstacle-status {
+  color: #f6ae55;
+}
+
+.hud-metric--obstacle[data-proximity="danger"] .hud-obstacle-status,
+.hud-metric--obstacle[data-proximity="impact"] .hud-obstacle-status {
+  color: #ff8484;
+}
+
+.hud-metric--obstacle[data-proximity="impact"] {
+  animation: criticalPulse 0.45s ease-in-out 2;
+}
+
 .hud-rig-row {
   display: flex;
   align-items: center;
@@ -1841,7 +1863,8 @@ kbd {
 
   .hud-metric--rig,
   .hud-metric--haul,
-  .hud-metric--checkpoints {
+  .hud-metric--checkpoints,
+  .hud-metric--obstacle {
     min-width: 0;
   }
 

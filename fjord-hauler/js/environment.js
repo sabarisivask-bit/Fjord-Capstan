@@ -104,6 +104,9 @@
       this.checkpointRenderer = FjordHauler.CheckpointRenderer
         ? new FjordHauler.CheckpointRenderer()
         : null;
+      this.obstacleRenderer = FjordHauler.ObstacleRenderer
+        ? new FjordHauler.ObstacleRenderer()
+        : null;
 
       this.stars = [];
       this.mountainLayers = [];
@@ -375,16 +378,42 @@
      * @param {object} [chainState]
      * @param {object} [progressionState]
      */
-    render(gameState, bargeState = null, rigState = null, chainState = null, progressionState = null) {
+    render(
+      gameState,
+      bargeState = null,
+      rigState = null,
+      chainState = null,
+      progressionState = null,
+      obstacleState = null
+    ) {
       const { ctx, width, height } = this;
       if (!ctx) return;
 
       const env = this.getActiveEnv();
       const horizonY = this.camera.getHorizonY(height);
+      const shakeX = obstacleState && obstacleState.shakeX ? obstacleState.shakeX : 0;
+      const shakeY = obstacleState && obstacleState.shakeY ? obstacleState.shakeY : 0;
 
       ctx.save();
       this.renderBackgroundLayer(ctx, width, height, horizonY, env);
-      this.renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState, progressionState);
+      ctx.save();
+      if (shakeX !== 0 || shakeY !== 0) {
+        ctx.translate(shakeX, shakeY);
+      }
+      this.renderMidgroundLayer(
+        ctx,
+        width,
+        height,
+        horizonY,
+        env,
+        gameState,
+        bargeState,
+        rigState,
+        chainState,
+        progressionState,
+        obstacleState
+      );
+      ctx.restore();
       this.renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState);
       ctx.restore();
     }
@@ -646,7 +675,19 @@
       };
     }
 
-    renderMidgroundLayer(ctx, width, height, horizonY, env, gameState, bargeState, rigState, chainState, progressionState) {
+    renderMidgroundLayer(
+      ctx,
+      width,
+      height,
+      horizonY,
+      env,
+      gameState,
+      bargeState,
+      rigState,
+      chainState,
+      progressionState,
+      obstacleState
+    ) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
       this.drawIcePlatforms(ctx, width, height, horizonY, this.icePlatforms, 0.75);
@@ -688,6 +729,16 @@
           this.chainRenderer.renderChains(
             ctx,
             chainState.chains,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom,
+            this.elapsed
+          );
+        }
+
+        if (this.obstacleRenderer && obstacleState) {
+          this.obstacleRenderer.renderObstacles(
+            ctx,
+            obstacleState,
             mapPoint,
             this.camera.unitScale * this.camera.zoom,
             this.elapsed

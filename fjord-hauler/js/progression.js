@@ -142,6 +142,40 @@
     }
 
     /**
+     * Deduct obstacle collision penalty and reduce combo progress safely.
+     * @param {number} [penaltyPoints]
+     * @param {number} [comboStep]
+     */
+    applyObstaclePenalty(
+      penaltyPoints = CONFIG.obstacles.scorePenalty,
+      comboStep = CONFIG.obstacles.comboPenaltyStep
+    ) {
+      const prevScore = this.score;
+      const actualPenalty = Math.min(prevScore, Math.max(0, Math.round(penaltyPoints)));
+      this.score = Math.max(0, prevScore - actualPenalty);
+
+      const prevCombo = this.comboCount;
+      if (prevCombo > 0 && comboStep > 0) {
+        this.comboCount = Math.max(0, prevCombo - comboStep);
+        this.comboMultiplier = this.computeMultiplier(this.comboCount);
+        this.streakIdleTimer = 0;
+        if (this.comboCount === 0) {
+          this.hasStartedHaulThisSegment = false;
+        }
+      }
+
+      return {
+        previousScore: prevScore,
+        scorePenalty: actualPenalty,
+        configuredPenalty: Math.max(0, Math.round(penaltyPoints)),
+        score: this.score,
+        previousCombo: prevCombo,
+        comboCount: this.comboCount,
+        comboMultiplier: this.comboMultiplier,
+      };
+    }
+
+    /**
      * Update checkpoint animations, haul tracking, combo timeouts, and completion detection.
      * @returns {object|null} Event emitted on checkpoint completion or combo reset
      */
