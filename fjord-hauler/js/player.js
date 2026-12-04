@@ -288,8 +288,9 @@
      * @param {{ throttle: number, steer: number }} input
      * @param {object} level
      * @param {number} elapsed
+     * @param {{ fx: number, fy: number, torqueBias?: number }|null} [currentForce]
      */
-    update(dt, input, level, elapsed) {
+    update(dt, input, level, elapsed, currentForce = null) {
       this.currentLevel = level || CONFIG.levels[0];
       const env = this.currentLevel.environment || CONFIG.levels[0].environment;
 
@@ -321,6 +322,21 @@
         this.vy += fy * thrust * dt;
       }
 
+      // Dynamic Arctic water current influence (smoothly blended across zones)
+      const currentStrength = this.currentLevel.currentStrength || 0.1;
+      const currentX = currentForce
+        ? currentForce.fx
+        : Math.sin(elapsed * 0.45 + this.y * 0.015) * currentStrength * 26;
+      const currentY = currentForce ? currentForce.fy : currentStrength * 14;
+
+      // Subtle hydrodynamic current momentum coupling + gentle cross-current yaw nudge
+      this.vx += currentX * 0.42 * dt;
+      this.vy += currentY * 0.42 * dt;
+      if (currentForce && currentForce.torqueBias) {
+        const crossFlow = (rx * currentX + ry * currentY) / 62;
+        this.angle += crossFlow * currentForce.torqueBias * dt;
+      }
+
       // Anisotropic water resistance (smooth forward coasting + firm lateral keel grip)
       let fwdVel = this.vx * fx + this.vy * fy;
       let latVel = this.vx * rx + this.vy * ry;
@@ -335,13 +351,8 @@
       this.vx = fx * fwdVel + rx * latVel;
       this.vy = fy * fwdVel + ry * latVel;
 
-      // Subtle Arctic water current influence scaled by level currentStrength
-      const currentStrength = this.currentLevel.currentStrength || 0.1;
-      const currentX = Math.sin(elapsed * 0.45 + this.y * 0.015) * currentStrength * 26;
-      const currentY = currentStrength * 14;
-
-      this.x += (this.vx + currentX) * dt;
-      this.y += (this.vy + currentY) * dt;
+      this.x += (this.vx + currentX * 0.65) * dt;
+      this.y += (this.vy + currentY * 0.65) * dt;
 
       // Enforce navigable fjord channel boundaries
       this.constrainToChannel(env);

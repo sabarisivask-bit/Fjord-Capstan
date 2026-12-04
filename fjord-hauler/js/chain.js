@@ -99,7 +99,7 @@
      * @param {{ x: number, y: number }} bargeAnchor
      * @param {object} env
      */
-    update(dt, elapsed, bargeAnchor, env) {
+    update(dt, elapsed, bargeAnchor, env, currentForce = null) {
       const safeDt = Math.min(dt, 0.033);
       const rigPoint = this.rig.getAttachmentPoint();
 
@@ -144,9 +144,11 @@
 
         const waveOffset =
           Math.sin(elapsed * 2.4 + i * 0.6 + this.rig.bobPhase) * 28 * waterWaveStrength;
+        const curFx = currentForce ? currentForce.fx * 0.72 * slackFactor : 0;
+        const curFy = currentForce ? currentForce.fy * 0.55 * slackFactor : 0;
 
-        node.x += vx + waveOffset * dtSq;
-        node.y += vy + gravityAccel * dtSq;
+        node.x += vx + (waveOffset + curFx) * dtSq;
+        node.y += vy + (gravityAccel + curFy) * dtSq;
       }
 
       // 2. Pin endpoints and solve segment length constraints iteratively
@@ -308,7 +310,7 @@
      * Update all connected chains, apply controlled hauling pull when requested,
      * and gently prevent unrealistic infinite stretching.
      */
-    update(dt, elapsed, bargeController, level, isHaulRequested = false) {
+    update(dt, elapsed, bargeController, level, isHaulRequested = false, currentForce = null) {
       if (!this.chains.length || !bargeController) return;
       const env = (level && level.environment) || CONFIG.levels[0].environment;
 
@@ -382,7 +384,7 @@
         }
 
         const updatedAnchor = bargeController.getAttachmentPoint(chain.attachEnd);
-        chain.update(dt, elapsed, updatedAnchor, env);
+        chain.update(dt, elapsed, updatedAnchor, env, currentForce);
       }
     }
 

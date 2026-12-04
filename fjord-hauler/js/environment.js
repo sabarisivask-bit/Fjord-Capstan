@@ -107,6 +107,15 @@
       this.obstacleRenderer = FjordHauler.ObstacleRenderer
         ? new FjordHauler.ObstacleRenderer()
         : null;
+      this.currentRenderer = FjordHauler.CurrentRenderer
+        ? new FjordHauler.CurrentRenderer()
+        : null;
+      this.weather = FjordHauler.WeatherController
+        ? new FjordHauler.WeatherController()
+        : null;
+      if (this.weather) {
+        this.weather.setLevel(this.currentLevel, true);
+      }
 
       this.stars = [];
       this.mountainLayers = [];
@@ -170,6 +179,9 @@
     setLevel(level) {
       if (!level || (this.currentLevel && this.currentLevel.id === level.id)) return;
       this.currentLevel = level;
+      if (this.weather) {
+        this.weather.setLevel(level, false);
+      }
       this.rebuildLevelEntities(level);
       this.rebuildWeatherParticles();
     }
@@ -260,7 +272,13 @@
       const baseCount = isCompact
         ? CONFIG.environment.snowCountMobile
         : CONFIG.environment.snowCountDesktop;
-      const count = this.snowDensity === 'light' ? Math.round(baseCount * 0.45) : baseCount;
+      const presetAdjusted = this.weather
+        ? this.weather.getEffectiveSnowCount(baseCount)
+        : baseCount;
+      const count =
+        this.snowDensity === 'light'
+          ? Math.max(4, Math.round(presetAdjusted * 0.45))
+          : presetAdjusted;
       const rand = createSeededRandom(4409 + count + (this.currentLevel ? this.currentLevel.id : 1));
 
       this.snowParticles = Array.from({ length: count }, () => ({
@@ -317,8 +335,13 @@
     update(dt, gameState = GAME_STATES.MENU, bargeState = null) {
       this.elapsed += dt;
       const env = this.getActiveEnv();
+      if (this.weather) {
+        this.weather.update(dt);
+      }
+      const activeWaveAmp = this.weather ? this.weather.current.waveAmplitude : env.waveAmplitude;
+      const activeWind = this.weather ? this.weather.current.windForce : env.windSpeed;
 
-      this.camera.update(dt, this.elapsed, gameState, env.waveAmplitude, bargeState);
+      this.camera.update(dt, this.elapsed, gameState, activeWaveAmp, bargeState);
 
       for (let i = 0; i < this.stormClouds.length; i += 1) {
         const c = this.stormClouds[i];
@@ -348,7 +371,8 @@
       for (let i = 0; i < this.snowParticles.length; i += 1) {
         const p = this.snowParticles[i];
         p.y += p.speedY * dt;
-        p.x += (p.driftX + Math.sin(this.elapsed * p.swaySpeed + p.phase) * p.swayAmp) * dt;
+        const windShift = (activeWind - (env.windSpeed || 10)) * 0.55;
+        p.x += (p.driftX + windShift + Math.sin(this.elapsed * p.swaySpeed + p.phase) * p.swayAmp) * dt;
 
         if (p.y > this.height + 8) {
           p.y = -8;
@@ -384,7 +408,8 @@
       rigState = null,
       chainState = null,
       progressionState = null,
-      obstacleState = null
+      obstacleState = null,
+      currentState = null
     ) {
       const { ctx, width, height } = this;
       if (!ctx) return;
@@ -411,7 +436,8 @@
         rigState,
         chainState,
         progressionState,
-        obstacleState
+        obstacleState,
+        currentState
       );
       ctx.restore();
       this.renderForegroundLayer(ctx, width, height, horizonY, env, gameState, rigState);
@@ -510,6 +536,8 @@
     }
 
     drawStormClouds(ctx, width, horizonY, env) {
+      const cloudAlpha = this.weather ? this.weather.current.cloudAlpha : env.cloudAlpha;
+      if (cloudAlpha <= 0.01) return;
       ctx.save();
       for (let i = 0; i < this.stormClouds.length; i += 1) {
         const c = this.stormClouds[i];
@@ -519,8 +547,8 @@
         const ry = c.heightRatio * horizonY * 0.7;
 
         const grad = ctx.createRadialGradient(cx, cy, rx * 0.15, cx, cy, rx);
-        grad.addColorStop(0, `rgba(10, 26, 40, ${(env.cloudAlpha * 0.78).toFixed(3)})`);
-        grad.addColorStop(0.6, `rgba(14, 38, 56, ${(env.cloudAlpha * 0.42).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(10, 26, 40, ${(cloudAlpha * 0.78).toFixed(3)})`);
+        grad.addColorStop(0.6, `rgba(14, 38, 56, ${(cloudAlpha * 0.42).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(14, 38, 56, 0)');
 
         ctx.fillStyle = grad;
@@ -686,7 +714,8 @@
       rigState,
       chainState,
       progressionState,
-      obstacleState
+      obstacleState,
+      currentState
     ) {
       this.drawFjordWater(ctx, width, height, horizonY, env);
       this.drawFrozenShorelines(ctx, width, height, horizonY, env);
@@ -699,6 +728,16 @@
 
       if (showEntities) {
         const { waterH, parallaxX, mapPoint } = this.createWaterMapper(width, height, horizonY);
+
+        if (this.currentRenderer && currentState) {
+          this.currentRenderer.renderCurrents(
+            ctx,
+            currentState,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom,
+            this.elapsed
+          );
+        }
 
         if (
           this.checkpointRenderer &&
@@ -991,17 +1030,21 @@
     }
 
     drawChannelFog(ctx, width, height, horizonY, env) {
-      if (env.fogOpacity <= 0.05) return;
+      const baseAlpha = this.weather ? this.weather.current.fogOpacity : env.fogOpacity;
+      if (baseAlpha <= 0.05) return;
 
       const fogShift = Math.sin(this.elapsed * 0.18) * 32;
       const fogGrad = ctx.createLinearGradient(0, horizonY - 12, 0, height * 0.85);
-      const baseAlpha = env.fogOpacity;
       fogGrad.addColorStop(0, env.fogColor.replace(', 1)', `, ${(baseAlpha * 0.48).toFixed(3)})`));
       fogGrad.addColorStop(0.45, env.fogColor.replace(', 1)', `, ${(baseAlpha * 0.18).toFixed(3)})`));
       fogGrad.addColorStop(1, 'rgba(7, 24, 39, 0)');
 
       ctx.fillStyle = fogGrad;
       ctx.fillRect(-40 + fogShift, horizonY - 12, width + 80, height * 0.85 - horizonY);
+
+      if (this.weather) {
+        this.weather.renderDriftingFogBands(ctx, width, height, horizonY, env);
+      }
     }
 
     /* ========================================================================

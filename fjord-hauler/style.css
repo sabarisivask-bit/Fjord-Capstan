@@ -1188,6 +1188,53 @@ body {
   animation: criticalPulse 0.45s ease-in-out 2;
 }
 
+.hud-metric--current {
+  min-width: 98px;
+}
+
+.hud-current-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-current-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--glacier-blue);
+  transition: transform 220ms ease, color 180ms ease;
+}
+
+.hud-current-label {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.hud-metric--current[data-current-level="moderate"] .hud-current-arrow,
+.hud-metric--current[data-current-level="moderate"] .hud-current-label {
+  color: #7df2d8;
+}
+
+.hud-metric--current[data-current-level="strong"] .hud-current-arrow,
+.hud-metric--current[data-current-level="strong"] .hud-current-label {
+  color: #f6ae55;
+}
+
+.hud-metric--weather {
+  min-width: 96px;
+}
+
+.hud-weather-label {
+  font-size: 0.82rem;
+  color: var(--ice-white);
+  white-space: nowrap;
+}
+
 .hud-rig-row {
   display: flex;
   align-items: center;
@@ -1864,7 +1911,9 @@ kbd {
   .hud-metric--rig,
   .hud-metric--haul,
   .hud-metric--checkpoints,
-  .hud-metric--obstacle {
+  .hud-metric--obstacle,
+  .hud-metric--current,
+  .hud-metric--weather {
     min-width: 0;
   }
 

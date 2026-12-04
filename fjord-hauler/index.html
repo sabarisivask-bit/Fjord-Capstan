@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 09 · Iceberg Collisions</span>
+          <span class="footer-meta">Phase 10 · Currents &amp; Weather</span>
         </footer>
       </section>
     </main>
@@ -254,6 +254,19 @@
           <div class="hud-metric hud-metric--obstacle" id="hud-obstacle-metric" data-proximity="clear">
             <span class="hud-label">ICE HAZARD</span>
             <strong class="hud-value tabular-nums hud-obstacle-status" id="hud-obstacle-status">Clear</strong>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--current" id="hud-current-metric" data-current-level="calm">
+            <span class="hud-label">CURRENT</span>
+            <div class="hud-current-row">
+              <span class="hud-current-arrow" id="hud-current-arrow" aria-hidden="true">→</span>
+              <strong class="hud-value tabular-nums hud-current-label" id="hud-current-label">E · Calm</strong>
+            </div>
+          </div>
+          <span class="hud-divider" aria-hidden="true"></span>
+          <div class="hud-metric hud-metric--weather" id="hud-weather-metric">
+            <span class="hud-label">WEATHER</span>
+            <strong class="hud-value hud-weather-label" id="hud-weather-label">Clear Arctic</strong>
           </div>
         </div>
 
@@ -528,6 +541,8 @@
   <script defer src="js/chain.js"></script>
   <script defer src="js/progression.js"></script>
   <script defer src="js/obstacles.js"></script>
+  <script defer src="js/currents.js"></script>
+  <script defer src="js/weather.js"></script>
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>

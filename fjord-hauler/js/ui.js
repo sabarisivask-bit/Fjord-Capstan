@@ -264,6 +264,10 @@
         hudHaulFill: document.getElementById('hud-haul-fill'),
         hudObstacleMetric: document.getElementById('hud-obstacle-metric'),
         hudObstacleStatus: document.getElementById('hud-obstacle-status'),
+        hudCurrentMetric: document.getElementById('hud-current-metric'),
+        hudCurrentArrow: document.getElementById('hud-current-arrow'),
+        hudCurrentLabel: document.getElementById('hud-current-label'),
+        hudWeatherLabel: document.getElementById('hud-weather-label'),
         haulBtn: document.getElementById('btn-haul'),
         rigInteractBtn: document.getElementById('btn-rig-interact'),
         disconnectChainBtn: document.getElementById('btn-disconnect-chain'),
@@ -548,6 +552,10 @@
         this.handleObstacleEvent(evt);
       });
 
+      this.engine.on('weatherEvent', (evt) => {
+        this.handleWeatherEvent(evt);
+      });
+
       this.engine.on('settingsChange', (settings) => {
         this.syncSettingsUI(settings);
       });
@@ -650,6 +658,15 @@
       }
       this.lastComboCount = evt.comboCount || 0;
       this.showEventBanner('Iceberg Collision', parts.join(' · '), 'warning');
+    }
+
+    handleWeatherEvent(evt) {
+      if (!evt || evt.type !== 'strong_current_enter') return;
+      this.showEventBanner(
+        'Strong Current Zone',
+        `${evt.zoneName} · ${evt.directionLabel} (${evt.strengthLabel})`,
+        'reset'
+      );
     }
 
     triggerComboPop() {
@@ -987,6 +1004,31 @@
             hudObstacleStatus.textContent = 'Clear';
           }
         }
+      }
+
+      const currents = snapshot.currents;
+      if (currents) {
+        const { hudCurrentMetric, hudCurrentArrow, hudCurrentLabel } = this.dom;
+        const levelKey = currents.inStrongZone
+          ? 'strong'
+          : currents.normalizedStrength >= 0.34
+            ? 'moderate'
+            : 'calm';
+
+        if (hudCurrentMetric) {
+          hudCurrentMetric.setAttribute('data-current-level', levelKey);
+        }
+        if (hudCurrentArrow) {
+          hudCurrentArrow.style.transform = `rotate(${currents.angleDeg || 0}deg)`;
+        }
+        if (hudCurrentLabel) {
+          hudCurrentLabel.textContent = `${currents.directionLabel || 'E'} · ${currents.strengthLabel || 'Calm'}`;
+        }
+      }
+
+      const weather = snapshot.weather;
+      if (weather && this.dom.hudWeatherLabel) {
+        this.dom.hudWeatherLabel.textContent = weather.label || 'Clear Arctic';
       }
     }
 
