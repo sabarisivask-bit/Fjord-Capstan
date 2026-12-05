@@ -7,7 +7,7 @@
   'use strict';
 
   const FjordHauler = (global.FjordHauler = global.FjordHauler || {});
-  const { CONFIG, GAME_STATES } = FjordHauler;
+  const { CONFIG, GAME_STATES, HudNotificationManager } = FjordHauler;
 
   /**
    * Format seconds as MM:SS for HUD and channel briefings.
@@ -240,8 +240,10 @@
         nextLevelBtn: document.getElementById('btn-next-level'),
 
         hudChannel: document.getElementById('hud-channel'),
+        hudDifficulty: document.getElementById('hud-difficulty'),
         hudTimerMetric: document.getElementById('hud-timer-metric'),
         hudTimer: document.getElementById('hud-timer'),
+        hudTimerStateTag: document.getElementById('hud-timer-state-tag'),
         hudTimeBonus: document.getElementById('hud-time-bonus'),
         hudScore: document.getElementById('hud-score'),
         hudComboMetric: document.getElementById('hud-combo-metric'),
@@ -252,10 +254,17 @@
         hudEventBanner: document.getElementById('hud-event-banner'),
         hudEventTitle: document.getElementById('hud-event-title'),
         hudEventDetail: document.getElementById('hud-event-detail'),
+        hudNotifications: document.getElementById('hud-notifications'),
+        pauseChannelMeta: document.getElementById('pause-channel-meta'),
+        pauseScore: document.getElementById('pause-score'),
+        pauseTime: document.getElementById('pause-time'),
+        pauseCheckpoints: document.getElementById('pause-checkpoints'),
         gameoverReason: document.getElementById('gameover-reason'),
+        hudRigChip: document.getElementById('hud-rig-chip'),
         hudRigName: document.getElementById('hud-rig-name'),
         hudRigStatus: document.getElementById('hud-rig-status'),
         hudTensionMetric: document.getElementById('hud-tension-metric'),
+        hudTensionBadge: document.getElementById('hud-tension-badge'),
         hudTensionValue: document.getElementById('hud-tension-value'),
         hudTensionFill: document.getElementById('hud-tension-fill'),
         hudHaulMetric: document.getElementById('hud-haul-metric'),
@@ -288,6 +297,16 @@
       this.eventBannerTimer = null;
       this.timeBonusTimer = null;
       this.lastComboCount = 0;
+      this.wasHighTension = false;
+      this.notifications = HudNotificationManager
+        ? new HudNotificationManager({
+            bannerEl: this.dom.hudEventBanner,
+            bannerTitleEl: this.dom.hudEventTitle,
+            bannerDetailEl: this.dom.hudEventDetail,
+            stackEl: this.dom.hudNotifications,
+            audio: this.engine.audio,
+          })
+        : null;
       this.engine.input.init(this.dom.touchHelmControls);
       this.engine.input.setOnFirstInput(() => this.handleFirstControlInput());
       this.engine.input.setOnInteract(() => this.handleRigInteract());
@@ -594,24 +613,63 @@
         this.populateReadyBriefing(level, navigationOrigin);
       } else if (state === GAME_STATES.PLAYING) {
         this.syncControlTutorial();
+      } else if (state === GAME_STATES.PAUSED && level) {
+        this.populatePauseSummary(level);
       } else if (state === GAME_STATES.LEVEL_COMPLETE) {
         this.populateLevelComplete(completion, level);
+        if (this.notifications) {
+          this.notifications.push({
+            key: 'level_completed',
+            title: 'Channel Completed',
+            detail: level ? `${level.code} · ${formatScore((completion && completion.score) || this.engine.score)} pts` : 'Berth secured',
+            tone: 'checkpoint',
+            bannerOnly: false,
+          });
+        }
       } else if (state === GAME_STATES.GAME_OVER && this.dom.gameoverReason) {
-        this.dom.gameoverReason.textContent =
-          gameOverReason || 'Time expired before clearing all fjord checkpoints.';
+        const reason = gameOverReason || 'Time expired before clearing all fjord checkpoints.';
+        this.dom.gameoverReason.textContent = reason;
+        if (this.notifications) {
+          this.notifications.push({
+            key: 'game_over',
+            title: 'Game Over',
+            detail: reason,
+            tone: 'danger',
+            bannerOnly: false,
+          });
+        }
       }
 
       if (state !== GAME_STATES.PLAYING) {
+        this.wasHighTension = false;
         if (this.dom.controlTutorial) {
           this.dom.controlTutorial.hidden = true;
         }
-        if (this.dom.hudEventBanner) {
+        if (this.notifications) {
+          this.notifications.clearAll();
+        } else if (this.dom.hudEventBanner) {
           this.dom.hudEventBanner.hidden = true;
         }
         if (this.dom.hudTimeBonus) {
           this.dom.hudTimeBonus.hidden = true;
           this.dom.hudTimeBonus.classList.remove('is-flashing');
         }
+      }
+    }
+
+    populatePauseSummary(level) {
+      const snap = this.engine.getHudSnapshot();
+      if (this.dom.pauseChannelMeta && level) {
+        this.dom.pauseChannelMeta.textContent = `LVL ${level.numberLabel} · ${level.name} (${level.difficulty})`;
+      }
+      if (this.dom.pauseScore) {
+        this.dom.pauseScore.textContent = formatScore(snap.score, true);
+      }
+      if (this.dom.pauseTime) {
+        this.dom.pauseTime.textContent = formatClock(snap.timerRemaining);
+      }
+      if (this.dom.pauseCheckpoints && snap.progression) {
+        this.dom.pauseCheckpoints.textContent = `${snap.progression.completedCount || 0} / ${snap.progression.totalCount || 0}`;
       }
     }
 
@@ -630,6 +688,25 @@
         }
         this.triggerComboPop();
         this.showEventBanner(cpLabel, parts.join(' · '), 'checkpoint');
+
+        if (this.notifications) {
+          if (evt.comboCount >= 2) {
+            this.notifications.appendStackCard(
+              'Combo Increased',
+              `${evt.comboCount}× Streak · ${evt.comboMultiplier.toFixed(2)}× Multiplier`,
+              'combo',
+              2400
+            );
+          }
+          if (evt.timeBonus > 0) {
+            this.notifications.appendStackCard(
+              'Time Bonus Earned',
+              `+${evt.timeBonus}s added to channel timer`,
+              'time',
+              2400
+            );
+          }
+        }
         this.engine.audio.playUiCue('confirm');
       } else if (evt.type === 'combo_reset') {
         const reasonMap = {
@@ -637,7 +714,7 @@
           disconnected_mid_haul: 'Disconnected chain mid-haul',
           streak_timeout: 'Hauling combo window expired',
         };
-        const detail = reasonMap[evt.reason] || 'Haul sequence broken';
+        const detail = reasonMap[evt.reason] || evt.reason || 'Haul sequence broken';
         this.lastComboCount = 0;
         this.showEventBanner('Combo Reset', detail, 'reset');
       }
@@ -665,7 +742,7 @@
       this.showEventBanner(
         'Strong Current Zone',
         `${evt.zoneName} · ${evt.directionLabel} (${evt.strengthLabel})`,
-        'reset'
+        'warning'
       );
     }
 
@@ -696,9 +773,21 @@
       }, 1350);
     }
 
-    showEventBanner(title, detail, tone = 'checkpoint') {
+    showEventBanner(title, detail, tone = 'checkpoint', options = {}) {
+      if (this.notifications) {
+        return this.notifications.push({
+          title,
+          detail,
+          tone,
+          key: options.key,
+          cooldownMs: options.cooldownMs,
+          soundCue: options.soundCue || null,
+          durationMs: options.durationMs || 2800,
+        });
+      }
+
       const { hudEventBanner, hudEventTitle, hudEventDetail } = this.dom;
-      if (!hudEventBanner || !hudEventTitle || !hudEventDetail) return;
+      if (!hudEventBanner || !hudEventTitle || !hudEventDetail) return false;
 
       if (this.eventBannerTimer) {
         global.clearTimeout(this.eventBannerTimer);
@@ -714,6 +803,7 @@
         this.eventBannerTimer = null;
         hudEventBanner.hidden = true;
       }, 2800);
+      return true;
     }
 
     syncControlTutorial() {
@@ -801,6 +891,11 @@
       if (!result) return;
 
       if (result.success && result.rig) {
+        this.showEventBanner(
+          'Chain Connected',
+          `${result.rig.code} · ${result.rig.name} [Space to Haul]`,
+          'chain'
+        );
         this.showToast(`Chain connected to ${result.rig.code} · ${result.rig.name}.`);
       } else if (result.reason === 'duplicate' && result.rig) {
         this.showToast(`Chain already attached to ${result.rig.code}.`);
@@ -810,16 +905,36 @@
     handleDisconnectChain() {
       const result = this.engine.disconnectChain();
       if (result && result.success && result.rig) {
+        this.showEventBanner(
+          'Chain Disconnected',
+          `Released ${result.rig.code} · ${result.rig.name}`,
+          'info'
+        );
         this.showToast(`Chain disconnected from ${result.rig.code}.`);
       }
     }
 
     syncHud(snapshot) {
       if (!snapshot || !snapshot.level) return;
-      this.dom.hudChannel.textContent = `${snapshot.level.code} · ${snapshot.level.name}`;
+      this.dom.hudChannel.textContent = `LVL ${snapshot.level.numberLabel} · ${snapshot.level.name}`;
+      if (this.dom.hudDifficulty) {
+        this.dom.hudDifficulty.textContent = snapshot.level.difficulty;
+      }
       this.dom.hudTimer.textContent = formatClock(snapshot.timerRemaining);
+      const timerState = snapshot.timerState || 'normal';
       if (this.dom.hudTimerMetric) {
-        this.dom.hudTimerMetric.setAttribute('data-time-state', snapshot.timerState || 'normal');
+        this.dom.hudTimerMetric.setAttribute('data-time-state', timerState);
+      }
+      if (this.dom.hudTimerStateTag) {
+        if (timerState === 'critical') {
+          this.dom.hudTimerStateTag.textContent = 'URGENT';
+          this.dom.hudTimerStateTag.hidden = false;
+        } else if (timerState === 'warning') {
+          this.dom.hudTimerStateTag.textContent = 'LOW';
+          this.dom.hudTimerStateTag.hidden = false;
+        } else {
+          this.dom.hudTimerStateTag.hidden = true;
+        }
       }
       this.dom.hudScore.textContent = formatScore(snapshot.score, true);
 
@@ -864,8 +979,12 @@
       const chains = snapshot.chains;
 
       if (rigs) {
-        const { hudRigName, hudRigStatus, rigInteractBtn } = this.dom;
+        const { hudRigChip, hudRigName, hudRigStatus, rigInteractBtn } = this.dom;
         const targetRig = rigs.nearestRig || rigs.selectedRig;
+
+        if (hudRigChip) {
+          hudRigChip.setAttribute('data-relevant', String(Boolean(targetRig)));
+        }
 
         if (hudRigName) {
           hudRigName.textContent = targetRig
@@ -911,6 +1030,7 @@
       if (chains) {
         const {
           hudTensionMetric,
+          hudTensionBadge,
           hudTensionValue,
           hudTensionFill,
           hudHaulMetric,
@@ -926,10 +1046,25 @@
           ? 'critical'
           : chains.isWarning
             ? 'warning'
-            : 'normal';
+            : pct >= 45
+              ? 'moderate'
+              : 'safe';
+        const badgeText = !chains.hasActiveChain
+          ? 'IDLE'
+          : chains.isCritical
+            ? 'LIMIT'
+            : chains.isWarning
+              ? 'HIGH'
+              : pct >= 45
+                ? 'MOD'
+                : 'SAFE';
 
         if (hudTensionMetric) {
           hudTensionMetric.setAttribute('data-level', levelKey);
+          hudTensionMetric.setAttribute('data-has-chain', String(Boolean(chains.hasActiveChain)));
+        }
+        if (hudTensionBadge) {
+          hudTensionBadge.textContent = badgeText;
         }
         if (hudTensionValue) {
           hudTensionValue.textContent = chains.hasActiveChain
@@ -944,6 +1079,17 @@
         if (disconnectChainBtn) {
           disconnectChainBtn.disabled = !chains.hasActiveChain;
         }
+
+        const isHighTensionNow = Boolean(chains.hasActiveChain && (chains.isWarning || chains.haulBlockedUnsafe));
+        if (isHighTensionNow && !this.wasHighTension && this.engine.state === GAME_STATES.PLAYING) {
+          this.showEventBanner(
+            'High Tension Warning',
+            `Chain load at ${pct}% — ease throttle or release haul`,
+            'warning',
+            { key: 'high_tension', cooldownMs: 3500, soundCue: 'locked' }
+          );
+        }
+        this.wasHighTension = isHighTensionNow;
 
         const haulPct = chains.hasActiveChain ? chains.haulProgressPercent || 0 : 0;
         let haulState = 'unavailable';
@@ -965,6 +1111,7 @@
 
         if (hudHaulMetric) {
           hudHaulMetric.setAttribute('data-haul-state', haulState);
+          hudHaulMetric.setAttribute('data-has-chain', String(Boolean(chains.hasActiveChain)));
         }
         if (hudHaulStatus) {
           hudHaulStatus.textContent = haulLabel;

@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.10.0',
-      phase: 'Phase 10 — Dynamic Water Currents & Weather System',
+      version: '0.11.0',
+      phase: 'Phase 11 — Premium HUD & Gameplay Interface',
       storageKey: 'fjord_hauler_save_v1',
     }),
 

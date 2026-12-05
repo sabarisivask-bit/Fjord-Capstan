@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 10 · Currents &amp; Weather</span>
+          <span class="footer-meta">Phase 11 · Premium HUD</span>
         </footer>
       </section>
     </main>
@@ -184,29 +184,45 @@
     </section>
 
     <!-- =========================================================
-         STATE: PLAYING (Minimal HUD + Preview Controls)
+         STATE: PLAYING (Premium Arctic HUD + Controls)
          ========================================================= -->
     <section id="view-playing" class="ui-hud" data-screen="PLAYING" aria-label="Gameplay HUD" hidden>
       <div class="hud-top-row">
-        <div class="hud-cluster glass-chip">
-          <span class="hud-label">CHANNEL</span>
-          <strong class="hud-value" id="hud-channel">CH-01 · Frozen Passage</strong>
-        </div>
-
-        <div class="hud-cluster glass-chip hud-cluster--center">
-          <div class="hud-metric hud-metric--timer" id="hud-timer-metric" data-time-state="normal">
-            <div class="hud-timer-row">
-              <span class="hud-label">TIME</span>
-              <span class="hud-time-bonus tabular-nums" id="hud-time-bonus" hidden>+0s</span>
+        <!-- 1. Top Gameplay Bar -->
+        <header class="hud-primary-bar glass-chip" aria-label="Primary Gameplay Status">
+          <div class="hud-channel-group">
+            <div class="hud-metric">
+              <span class="hud-label">CHANNEL</span>
+              <strong class="hud-value" id="hud-channel">LVL 01 · Frozen Passage</strong>
             </div>
-            <strong class="hud-value tabular-nums" id="hud-timer">02:00</strong>
+            <span class="status-pill status-pill--unlocked hud-difficulty-pill" id="hud-difficulty" aria-label="Channel Difficulty">Cadet</span>
           </div>
-          <span class="hud-divider" aria-hidden="true"></span>
-          <div class="hud-metric">
-            <span class="hud-label">SCORE</span>
-            <strong class="hud-value tabular-nums" id="hud-score">0000</strong>
+
+          <div class="hud-core-telemetry">
+            <div class="hud-metric hud-metric--timer" id="hud-timer-metric" data-time-state="normal">
+              <div class="hud-timer-row">
+                <span class="hud-label">TIME LEFT</span>
+                <span class="hud-timer-badge" id="hud-timer-state-tag" hidden>LOW</span>
+                <span class="hud-time-bonus tabular-nums" id="hud-time-bonus" hidden>+0s</span>
+              </div>
+              <strong class="hud-value hud-timer-readout tabular-nums" id="hud-timer">02:00</strong>
+            </div>
+            <span class="hud-divider" aria-hidden="true"></span>
+            <div class="hud-metric hud-metric--score">
+              <span class="hud-label">SCORE</span>
+              <strong class="hud-value hud-score-readout tabular-nums" id="hud-score">0000</strong>
+            </div>
           </div>
-          <span class="hud-divider" aria-hidden="true"></span>
+
+          <div class="hud-actions">
+            <button id="btn-pause" type="button" class="btn btn-secondary btn-sm" data-action="pause" aria-label="Pause channel">
+              Pause
+            </button>
+          </div>
+        </header>
+
+        <!-- 2. Gameplay Status Panel -->
+        <div class="hud-cluster glass-chip hud-cluster--center hud-status-panel" aria-label="Barge and Channel Telemetry">
           <div class="hud-metric hud-metric--combo" id="hud-combo-metric" data-combo-active="false">
             <div class="hud-combo-header">
               <span class="hud-label">COMBO</span>
@@ -223,7 +239,7 @@
             <span class="hud-checkpoint-name" id="hud-checkpoint-name">—</span>
           </div>
           <span class="hud-divider" aria-hidden="true"></span>
-          <div class="hud-metric hud-metric--rig" id="hud-rig-chip">
+          <div class="hud-metric hud-metric--rig" id="hud-rig-chip" data-relevant="false">
             <span class="hud-label">CAPSTAN RIG</span>
             <div class="hud-rig-row">
               <strong class="hud-value hud-rig-name" id="hud-rig-name">None Selected</strong>
@@ -231,19 +247,20 @@
             </div>
           </div>
           <span class="hud-divider" aria-hidden="true"></span>
-          <div class="hud-metric hud-metric--tension" id="hud-tension-metric" data-level="normal">
+          <div class="hud-metric hud-metric--tension" id="hud-tension-metric" data-level="safe" data-has-chain="false">
             <div class="hud-tension-header">
-              <span class="hud-label">CHAIN TENSION</span>
+              <span class="hud-label">TENSION <span class="hud-tension-badge" id="hud-tension-badge">SAFE</span></span>
               <strong class="hud-value tabular-nums hud-tension-value" id="hud-tension-value">0%</strong>
             </div>
             <div class="hud-tension-track" aria-hidden="true">
               <div class="hud-tension-fill" id="hud-tension-fill" style="width: 0%"></div>
+              <span class="hud-tension-limit-mark" title="Maximum safe tension limit"></span>
             </div>
           </div>
           <span class="hud-divider" aria-hidden="true"></span>
-          <div class="hud-metric hud-metric--haul" id="hud-haul-metric" data-haul-state="unavailable">
+          <div class="hud-metric hud-metric--haul" id="hud-haul-metric" data-haul-state="unavailable" data-has-chain="false">
             <div class="hud-tension-header">
-              <span class="hud-label" id="hud-haul-status">HAUL · CONNECT RIG</span>
+              <span class="hud-label" id="hud-haul-status">HAUL · NO CHAIN</span>
               <strong class="hud-value tabular-nums hud-tension-value" id="hud-haul-progress">0%</strong>
             </div>
             <div class="hud-tension-track" aria-hidden="true">
@@ -269,18 +286,13 @@
             <strong class="hud-value hud-weather-label" id="hud-weather-label">Clear Arctic</strong>
           </div>
         </div>
-
-        <div class="hud-actions">
-          <button id="btn-pause" type="button" class="btn btn-secondary btn-sm" data-action="pause">
-            Pause
-          </button>
-        </div>
       </div>
 
       <div id="hud-event-banner" class="hud-event-banner glass-chip" data-tone="checkpoint" aria-live="polite" hidden>
         <span class="hud-event-title" id="hud-event-title">Checkpoint Cleared</span>
         <span class="hud-event-detail tabular-nums" id="hud-event-detail">+250 pts · +6s</span>
       </div>
+      <div id="hud-notifications" class="hud-notifications" aria-live="polite" aria-atomic="false"></div>
 
       <!-- First-time Control Tutorial (dismissed automatically after moving or on click) -->
       <aside id="control-tutorial" class="control-tutorial glass-panel" aria-label="Barge Control Tutorial" hidden>
@@ -367,13 +379,29 @@
       <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <p class="eyebrow-tag">HOLDING STATION</p>
         <h2 id="pause-title" class="panel-title">Channel Paused</h2>
-        <p class="panel-subtitle">Engines idling in the frozen strait.</p>
+        <p class="panel-subtitle" id="pause-channel-meta">Engines idling in the frozen strait.</p>
+
+        <div class="briefing-stats briefing-stats--compact pause-stats-row">
+          <div class="stat-tile">
+            <span class="stat-label">Score</span>
+            <strong class="stat-value tabular-nums" id="pause-score">0000</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Time Left</span>
+            <strong class="stat-value tabular-nums" id="pause-time">02:00</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Checkpoints</span>
+            <strong class="stat-value tabular-nums" id="pause-checkpoints">0 / 3</strong>
+          </div>
+        </div>
 
         <div class="modal-stack">
           <button type="button" class="btn btn-primary" data-action="resume">Resume Channel</button>
-          <button type="button" class="btn btn-secondary" data-action="restart">Restart Briefing</button>
-          <button type="button" class="btn btn-ghost" data-action="level-select">Level Selection</button>
-          <button type="button" class="btn btn-ghost" data-action="settings">Settings</button>
+          <button type="button" class="btn btn-secondary" data-action="restart">Restart Level</button>
+          <button type="button" class="btn btn-secondary" data-action="how-to-play">How to Play</button>
+          <button type="button" class="btn btn-secondary" data-action="settings">Settings</button>
+          <button type="button" class="btn btn-ghost" data-action="level-select">Return to Level Selection</button>
           <button type="button" class="btn btn-ghost" data-action="back-menu">Exit to Main Menu</button>
         </div>
       </div>
@@ -546,6 +574,7 @@
   <script defer src="js/environment.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>
+  <script defer src="js/notifications.js"></script>
   <script defer src="js/ui.js"></script>
   <script defer src="js/main.js"></script>
 </body>

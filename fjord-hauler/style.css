@@ -984,25 +984,96 @@ body {
   pointer-events: auto;
 }
 
+.ui-hud button:focus-visible,
+.modal-panel button:focus-visible {
+  outline: 2px solid #8bf0df;
+  outline-offset: 2px;
+}
+
 .hud-top-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-primary-bar {
+  width: 100%;
+  max-width: 1080px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 16px;
+  padding: 8px 16px;
+  border-color: rgba(121, 207, 229, 0.24);
+  box-shadow: 0 10px 28px rgba(4, 15, 26, 0.36);
+}
+
+.hud-channel-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hud-difficulty-pill {
+  font-size: 0.66rem;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.hud-core-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hud-timer-readout {
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+}
+
+.hud-score-readout {
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+}
+
+.hud-timer-badge {
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(246, 174, 85, 0.18);
+  color: #f6ae55;
+  border: 1px solid rgba(246, 174, 85, 0.45);
+}
+
+.hud-metric--timer[data-time-state="critical"] .hud-timer-badge {
+  background: rgba(255, 110, 110, 0.22);
+  color: #ff9c9c;
+  border-color: rgba(255, 110, 110, 0.55);
 }
 
 .hud-cluster {
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 16px;
+  padding: 8px 16px;
 }
 
 .hud-cluster--center {
   flex-wrap: wrap;
+  justify-content: center;
   row-gap: 8px;
-  max-width: min(100%, 980px);
+  max-width: min(100%, 1080px);
+}
+
+.hud-status-panel {
+  border-color: rgba(183, 202, 214, 0.18);
+  background: rgba(7, 24, 39, 0.62);
 }
 
 .hud-metric--timer {
@@ -1137,6 +1208,84 @@ body {
   color: var(--ice-white);
 }
 
+.hud-notifications {
+  position: fixed;
+  top: 158px;
+  right: 20px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+  max-width: 300px;
+}
+
+.hud-notif-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: rgba(8, 25, 40, 0.84);
+  border: 1px solid rgba(121, 207, 229, 0.3);
+  box-shadow: 0 10px 24px rgba(3, 12, 22, 0.44);
+  animation: bannerSlideIn 220ms ease-out;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.hud-notif-card.is-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.hud-notif-icon {
+  font-size: 0.85rem;
+  line-height: 1.25;
+  color: var(--glacier-blue);
+}
+
+.hud-notif-card[data-tone="checkpoint"] .hud-notif-icon,
+.hud-notif-card[data-tone="combo"] .hud-notif-icon,
+.hud-notif-card[data-tone="time"] .hud-notif-icon {
+  color: #7df2d8;
+}
+
+.hud-notif-card[data-tone="reset"] .hud-notif-icon,
+.hud-notif-card[data-tone="warning"] .hud-notif-icon {
+  color: #f6ae55;
+}
+
+.hud-notif-card[data-tone="danger"] .hud-notif-icon {
+  color: #ff8e8e;
+}
+
+.hud-notif-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-notif-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ice-white);
+}
+
+.hud-notif-detail {
+  font-size: 0.72rem;
+  color: var(--silver);
+}
+
+.pause-stats-row {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 16px;
+}
+
 .hud-metric {
   display: flex;
   flex-direction: column;
@@ -1252,8 +1401,26 @@ body {
 }
 
 .hud-metric--tension {
-  min-width: 112px;
+  min-width: 128px;
   gap: 4px;
+  transition: opacity 180ms ease;
+}
+
+.hud-metric--tension[data-has-chain="false"],
+.hud-metric--haul[data-has-chain="false"],
+.hud-metric--rig[data-relevant="false"] {
+  opacity: 0.72;
+}
+
+.hud-tension-badge {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(121, 207, 229, 0.14);
+  color: var(--glacier-blue);
+  margin-left: 4px;
 }
 
 .hud-tension-header {
@@ -1268,11 +1435,21 @@ body {
 }
 
 .hud-tension-track {
+  position: relative;
   width: 100%;
-  height: 5px;
+  height: 6px;
   border-radius: var(--radius-pill);
   background: rgba(183, 202, 214, 0.16);
   overflow: hidden;
+}
+
+.hud-tension-limit-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 94%;
+  width: 2px;
+  background: rgba(255, 124, 124, 0.85);
 }
 
 .hud-tension-fill {
@@ -1282,16 +1459,35 @@ body {
   transition: width 120ms linear, background 180ms ease;
 }
 
+.hud-metric--tension[data-level="moderate"] .hud-tension-badge,
+.hud-metric--tension[data-level="moderate"] .hud-tension-value {
+  color: #8bf0df;
+}
+
+.hud-metric--tension[data-level="moderate"] .hud-tension-fill {
+  background: linear-gradient(90deg, #0b9ab3 0%, #7df2d8 100%);
+}
+
+.hud-metric--tension[data-level="warning"] .hud-tension-badge,
 .hud-metric--tension[data-level="warning"] .hud-tension-value {
   color: #f6ae55;
+}
+
+.hud-metric--tension[data-level="warning"] .hud-tension-badge {
+  background: rgba(246, 174, 85, 0.18);
 }
 
 .hud-metric--tension[data-level="warning"] .hud-tension-fill {
   background: linear-gradient(90deg, #d9822b 0%, #f6ae55 100%);
 }
 
+.hud-metric--tension[data-level="critical"] .hud-tension-badge,
 .hud-metric--tension[data-level="critical"] .hud-tension-value {
   color: #ff7c7c;
+}
+
+.hud-metric--tension[data-level="critical"] .hud-tension-badge {
+  background: rgba(255, 110, 110, 0.22);
 }
 
 .hud-metric--tension[data-level="critical"] .hud-tension-fill {
@@ -1958,17 +2154,40 @@ kbd {
     width: 100%;
   }
 
+  .hud-primary-bar {
+    padding: 6px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-difficulty-pill,
+  .hud-notifications {
+    display: none;
+  }
+
+  .hud-timer-readout {
+    font-size: 0.96rem;
+  }
+
+  .hud-score-readout {
+    font-size: 0.92rem;
+  }
+
   .hud-cluster {
-    padding: 8px 10px;
-    gap: 6px 10px;
+    padding: 6px 10px;
+    gap: 5px 10px;
   }
 
   .hud-label {
-    font-size: 0.56rem;
+    font-size: 0.55rem;
   }
 
   .hud-value {
-    font-size: 0.84rem;
+    font-size: 0.8rem;
+  }
+
+  .pause-stats-row {
+    grid-template-columns: 1fr;
   }
 }
 
