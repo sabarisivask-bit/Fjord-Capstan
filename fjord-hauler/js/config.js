@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.13.0',
-      phase: 'Phase 13 — Five-Level Design & Difficulty Balancing',
+      version: '0.14.0',
+      phase: 'Phase 14 — Victory, Failure & Game Over System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -339,7 +339,7 @@
           Object.freeze({ id: 'ch1-cp-3', code: 'CP-03', name: 'South Basin Berth', nx: 0.38, ny: 0.74, radius: 56 }),
         ]),
         icebergs: Object.freeze([
-          Object.freeze({ id: 'ch1-ice-1', size: 'small', nx: 0.52, ny: 0.24, variant: 0 }),
+          Object.freeze({ id: 'ch1-ice-1', size: 'small', nx: 0.56, ny: 0.18, variant: 0 }),
           Object.freeze({ id: 'ch1-ice-2', size: 'small', nx: 0.23, ny: 0.56, variant: 1 }),
           Object.freeze({ id: 'ch1-ice-3', size: 'small', nx: 0.76, ny: 0.72, variant: 2 }),
         ]),

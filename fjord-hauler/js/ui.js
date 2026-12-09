@@ -272,7 +272,12 @@
         pauseScore: document.getElementById('pause-score'),
         pauseTime: document.getElementById('pause-time'),
         pauseCheckpoints: document.getElementById('pause-checkpoints'),
+        gameoverLevelName: document.getElementById('gameover-level-name'),
         gameoverReason: document.getElementById('gameover-reason'),
+        gameoverScore: document.getElementById('gameover-score'),
+        gameoverBestScore: document.getElementById('gameover-best-score'),
+        gameoverCombo: document.getElementById('gameover-combo'),
+        gameoverCheckpoints: document.getElementById('gameover-checkpoints'),
         hudRigChip: document.getElementById('hud-rig-chip'),
         hudRigName: document.getElementById('hud-rig-name'),
         hudRigStatus: document.getElementById('hud-rig-status'),
@@ -586,8 +591,8 @@
     }
 
     bindEngineEvents() {
-      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion, gameOverReason }) => {
-        this.syncScreenState(next, level, navigationOrigin, completion, gameOverReason);
+      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion, failure, gameOverReason }) => {
+        this.syncScreenState(next, level, navigationOrigin, completion, gameOverReason, failure);
       });
 
       this.engine.on('progressionEvent', (evt) => {
@@ -615,7 +620,7 @@
       });
     }
 
-    syncScreenState(state, level, navigationOrigin, completion, gameOverReason) {
+    syncScreenState(state, level, navigationOrigin, completion, gameOverReason, failure = null) {
       this.appShell.setAttribute('data-state', state);
 
       Object.entries(this.screens).forEach(([screenState, element]) => {
@@ -653,13 +658,16 @@
             bannerOnly: false,
           });
         }
-      } else if (state === GAME_STATES.GAME_OVER && this.dom.gameoverReason) {
-        const reason = gameOverReason || 'Time expired before clearing all fjord checkpoints.';
-        this.dom.gameoverReason.textContent = reason;
+      } else if (state === GAME_STATES.GAME_OVER) {
+        this.populateGameOver(failure, level, gameOverReason);
+        const reason =
+          (failure && failure.reason) ||
+          gameOverReason ||
+          'Time expired before clearing all fjord checkpoints.';
         if (this.notifications) {
           this.notifications.push({
             key: 'game_over',
-            title: 'Game Over',
+            title: 'Voyage Failed',
             detail: reason,
             tone: 'danger',
             bannerOnly: false,
@@ -921,7 +929,7 @@
         this.dom.completePanel.setAttribute('data-victory', String(isFinalVictory));
       }
       if (this.dom.completeLevelName && level) {
-        this.dom.completeLevelName.textContent = `LVL ${level.numberLabel} · ${level.name}`;
+        this.dom.completeLevelName.textContent = `LVL ${level.numberLabel} · ${level.name} · ${level.difficulty || 'Arctic'}`;
       }
       if (this.dom.completeScore) {
         this.dom.completeScore.textContent = formatScore(score);
@@ -977,7 +985,7 @@
         this.dom.completeSubtitle.textContent =
           'You conquered The Final Haul and completed Fjord Hauler!';
       } else {
-        this.dom.completeEyebrow.textContent = 'BERTH SECURED';
+        this.dom.completeEyebrow.textContent = 'LEVEL COMPLETED';
         this.dom.completeTitle.textContent = level
           ? `Level ${level.numberLabel} Cleared`
           : 'Channel Cleared';
@@ -991,6 +999,50 @@
       }
       if (this.dom.playAgainBtn) {
         this.dom.playAgainBtn.hidden = !isFinalVictory;
+      }
+    }
+
+    populateGameOver(failure, fallbackLevel, fallbackReason = '') {
+      const level = (failure && failure.failedLevel) || fallbackLevel;
+      const progress = this.engine.getProgress();
+      const score = failure && Number.isFinite(failure.score) ? failure.score : this.engine.score;
+      const bestScore =
+        failure && Number.isFinite(failure.bestScore)
+          ? failure.bestScore
+          : (level && progress.bestScores[level.id]) || 0;
+      const highestCombo = failure ? failure.highestCombo || 0 : 0;
+      const completedCheckpoints =
+        failure && Number.isFinite(failure.completedCheckpoints)
+          ? failure.completedCheckpoints
+          : 0;
+      const totalCheckpoints =
+        failure && Number.isFinite(failure.totalCheckpoints)
+          ? failure.totalCheckpoints
+          : level && Array.isArray(level.checkpoints)
+          ? level.checkpoints.length
+          : 0;
+      const reason =
+        (failure && failure.reason) ||
+        fallbackReason ||
+        'Time expired before clearing all hauling checkpoints.';
+
+      if (this.dom.gameoverLevelName && level) {
+        this.dom.gameoverLevelName.textContent = `LVL ${level.numberLabel} · ${level.name} · ${level.difficulty || 'Arctic'}`;
+      }
+      if (this.dom.gameoverReason) {
+        this.dom.gameoverReason.textContent = reason;
+      }
+      if (this.dom.gameoverScore) {
+        this.dom.gameoverScore.textContent = formatScore(score);
+      }
+      if (this.dom.gameoverBestScore) {
+        this.dom.gameoverBestScore.textContent = formatScore(bestScore);
+      }
+      if (this.dom.gameoverCombo) {
+        this.dom.gameoverCombo.textContent = `${highestCombo}×`;
+      }
+      if (this.dom.gameoverCheckpoints) {
+        this.dom.gameoverCheckpoints.textContent = `${completedCheckpoints} / ${totalCheckpoints}`;
       }
     }
 

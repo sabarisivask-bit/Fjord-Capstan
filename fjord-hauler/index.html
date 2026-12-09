@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 13 · Five-Level Balance</span>
+          <span class="footer-meta">Phase 14 · Victory &amp; Game Over</span>
         </footer>
       </section>
     </main>
@@ -412,7 +412,7 @@
          ========================================================= -->
     <section id="view-level-complete" class="ui-screen ui-screen--overlay" data-screen="LEVEL_COMPLETE" aria-label="Level Complete" hidden>
       <div id="complete-panel" class="modal-panel glass-panel results-panel" data-victory="false" role="dialog" aria-modal="true" aria-labelledby="complete-title">
-        <p class="eyebrow-tag" id="complete-eyebrow">BERTH SECURED</p>
+        <p class="eyebrow-tag" id="complete-eyebrow">LEVEL COMPLETED</p>
         <p class="results-channel-name" id="complete-level-name">LVL 01 · Frozen Passage</p>
         <h2 id="complete-title" class="panel-title">Channel Cleared</h2>
         <p class="panel-subtitle" id="complete-subtitle">Cargo delivered safely through the ice.</p>
@@ -479,15 +479,35 @@
          STATE: GAME_OVER
          ========================================================= -->
     <section id="view-game-over" class="ui-screen ui-screen--overlay" data-screen="GAME_OVER" aria-label="Game Over" hidden>
-      <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
-        <p class="eyebrow-tag">HAUL ABORTED</p>
+      <div class="modal-panel glass-panel failure-panel" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+        <p class="eyebrow-tag failure-eyebrow" id="gameover-eyebrow">VOYAGE FAILED</p>
+        <p class="results-channel-name failure-channel-name" id="gameover-level-name">LVL 01 · Frozen Passage · Cadet</p>
         <h2 id="gameover-title" class="panel-title">Channel Lost</h2>
-        <p class="panel-subtitle" id="gameover-reason">The ice pack closed the fairway before docking.</p>
+        <p class="panel-subtitle" id="gameover-reason">The countdown expired before clearing all hauling checkpoints.</p>
 
-        <div class="modal-stack">
-          <button type="button" class="btn btn-primary" data-action="restart">Retry Channel</button>
-          <button type="button" class="btn btn-secondary" data-action="level-select">Level Selection</button>
-          <button type="button" class="btn btn-ghost" data-action="back-menu">Return to Menu</button>
+        <div class="briefing-stats briefing-stats--compact results-stats-grid failure-stats-grid">
+          <div class="stat-tile">
+            <span class="stat-label">Final Score</span>
+            <strong class="stat-value tabular-nums" id="gameover-score">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Best Score</span>
+            <strong class="stat-value tabular-nums" id="gameover-best-score">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Highest Combo</span>
+            <strong class="stat-value tabular-nums" id="gameover-combo">0×</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Checkpoints</span>
+            <strong class="stat-value tabular-nums" id="gameover-checkpoints">0 / 3</strong>
+          </div>
+        </div>
+
+        <div class="modal-stack results-actions">
+          <button id="btn-retry-level" type="button" class="btn btn-primary" data-action="restart">Try Again</button>
+          <button id="btn-gameover-level-select" type="button" class="btn btn-secondary" data-action="level-select">Level Select</button>
+          <button id="btn-gameover-main-menu" type="button" class="btn btn-ghost" data-action="back-menu">Main Menu</button>
         </div>
       </div>
     </section>

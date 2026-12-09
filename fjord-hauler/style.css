@@ -2375,11 +2375,58 @@ kbd {
   }
 }
 
+/* ==========================================================================
+   Phase 14: Victory Celebration, Failure Panel & Reduced-Motion Transitions
+   ========================================================================== */
+
+.ui-screen--overlay.ui-screen--active {
+  animation: overlayBackdropIn 260ms var(--ease-out) both;
+}
+
+.results-panel {
+  border-color: rgba(121, 207, 229, 0.36);
+  box-shadow:
+    0 24px 54px rgba(2, 10, 18, 0.72),
+    0 0 28px rgba(121, 207, 229, 0.12);
+}
+
+.failure-panel {
+  max-width: 500px;
+  border-color: rgba(255, 134, 134, 0.38);
+  box-shadow:
+    0 24px 54px rgba(2, 10, 18, 0.74),
+    0 0 32px rgba(255, 107, 107, 0.14);
+  animation: modalRiseIn 260ms var(--ease-out) both;
+}
+
+.failure-eyebrow {
+  color: #ff9c9c;
+}
+
+.failure-channel-name {
+  color: #ffd1d1;
+}
+
+.failure-stats-grid .stat-tile {
+  border-color: rgba(255, 148, 148, 0.18);
+}
+
+@keyframes overlayBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

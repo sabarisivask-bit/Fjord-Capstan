@@ -125,6 +125,8 @@
       this.foregroundFloes = [];
       this.snowParticles = [];
       this.rainParticles = [];
+      this.celebrationParticles = [];
+      this.celebrationTimer = 0;
 
       this.initStaticSkyAndMountains();
       this.rebuildLevelEntities(this.currentLevel);
@@ -392,6 +394,89 @@
         }
         if (r.x > this.width + 20) r.x = -20;
       }
+
+      if (this.celebrationParticles.length > 0) {
+        this.celebrationTimer += dt;
+        for (let i = this.celebrationParticles.length - 1; i >= 0; i -= 1) {
+          const p = this.celebrationParticles[i];
+          p.life += dt;
+          p.x += (p.vx + Math.sin(this.elapsed * 2.1 + p.phase) * 14) * dt;
+          p.y += p.vy * dt;
+          p.rotation += p.spin * dt;
+          if (p.life >= p.maxLife || p.y < -24) {
+            if (gameState === GAME_STATES.LEVEL_COMPLETE && this.celebrationTimer < 7) {
+              p.y = this.height + 10 + Math.random() * 40;
+              p.x = Math.random() * this.width;
+              p.life = 0;
+            } else {
+              this.celebrationParticles.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+
+    triggerVictoryCelebration() {
+      this.celebrationParticles = [];
+      this.celebrationTimer = 0;
+      const w = this.width || 1280;
+      const h = this.height || 720;
+      const palette = ['#EAF8FC', '#79CFE5', '#BAE6FD', '#FDE68A', '#9AE6B4'];
+      const count = 42;
+      for (let i = 0; i < count; i += 1) {
+        this.celebrationParticles.push({
+          x: Math.random() * w,
+          y: h * (0.42 + Math.random() * 0.62),
+          vx: (Math.random() - 0.5) * 34,
+          vy: -(38 + Math.random() * 68),
+          size: 2.2 + Math.random() * 3.8,
+          rotation: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          life: 0,
+          maxLife: 2.8 + Math.random() * 2.4,
+          color: palette[i % palette.length],
+          isDiamond: i % 3 !== 0,
+        });
+      }
+    }
+
+    clearCelebrationParticles() {
+      this.celebrationParticles = [];
+      this.celebrationTimer = 0;
+    }
+
+    drawCelebrationParticles(ctx) {
+      if (!this.celebrationParticles.length) return;
+      ctx.save();
+      for (let i = 0; i < this.celebrationParticles.length; i += 1) {
+        const p = this.celebrationParticles[i];
+        const progress = p.life / p.maxLife;
+        const alpha =
+          progress < 0.15
+            ? progress / 0.15
+            : Math.max(0, 1 - (progress - 0.15) / 0.85);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = alpha * 0.78;
+        ctx.fillStyle = p.color;
+        if (p.isDiamond) {
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size);
+          ctx.lineTo(p.size * 0.72, 0);
+          ctx.lineTo(0, p.size);
+          ctx.lineTo(-p.size * 0.72, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     /**
@@ -1061,6 +1146,10 @@
       if (env.visibilityDim > 0) {
         ctx.fillStyle = `rgba(3, 12, 22, ${env.visibilityDim.toFixed(3)})`;
         ctx.fillRect(0, 0, width, height);
+      }
+
+      if (this.celebrationParticles.length > 0) {
+        this.drawCelebrationParticles(ctx);
       }
 
       if (

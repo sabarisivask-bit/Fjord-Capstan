@@ -201,6 +201,7 @@
       this.selectedLevelIndex = this.getDefaultLevelIndex();
       this.navigationOrigin = GAME_STATES.MENU;
       this.lastCompletion = null;
+      this.lastFailure = null;
       this.lastGameOverReason = 'The countdown expired before completing all hauling checkpoints.';
       this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
       this.runElapsedSeconds = 0;
@@ -562,9 +563,50 @@
     }
 
     triggerGameOver(reason = 'The countdown expired before completing the haul.') {
+      if (
+        this.runFinalized ||
+        this.state === GAME_STATES.GAME_OVER ||
+        this.state === GAME_STATES.LEVEL_COMPLETE
+      ) {
+        return this.lastFailure;
+      }
+
+      this.runFinalized = true;
+      this.wasHauling = false;
+      this.barge.vx = 0;
+      this.barge.vy = 0;
+      this.barge.angularVel = 0;
+      this.chainManager.clearAll();
+
+      const failedLevel = this.getSelectedLevel();
+      const progSnap = this.progression ? this.progression.getSnapshot() : null;
+      const finalScore = Math.max(
+        0,
+        Math.round(this.progression ? this.progression.score : this.score)
+      );
+      this.score = finalScore;
+      const savedBest =
+        (this.saveData.bestScores && this.saveData.bestScores[failedLevel.id]) || 0;
+      const highestCombo = Math.max(
+        this.progression ? this.progression.maxComboReached : 0,
+        this.progression ? this.progression.comboCount : 0
+      );
+
       this.lastGameOverReason = reason;
+      this.lastFailure = {
+        failedLevel,
+        reason,
+        score: finalScore,
+        bestScore: savedBest,
+        highestCombo,
+        completedCheckpoints: progSnap ? progSnap.completedCheckpoints : 0,
+        totalCheckpoints: progSnap ? progSnap.totalCheckpoints : 0,
+        elapsedTime: Math.max(0, Math.round(this.runElapsedSeconds)),
+      };
+
       this.audio.playUiCue('locked');
       this.setState(GAME_STATES.GAME_OVER);
+      return this.lastFailure;
     }
 
     getTimerWarningState() {
@@ -681,6 +723,12 @@
       }
 
       const prev = this.state;
+      if (
+        (prev === GAME_STATES.LEVEL_COMPLETE || prev === GAME_STATES.GAME_OVER) &&
+        (nextState === GAME_STATES.PLAYING || nextState === GAME_STATES.PAUSED)
+      ) {
+        return false;
+      }
 
       if (nextState === GAME_STATES.READY) {
         if (
@@ -695,6 +743,7 @@
         this.timerRemaining = level.timeLimitSeconds;
         this.runElapsedSeconds = 0;
         this.runFinalized = false;
+        this.lastFailure = null;
         this.score = 0;
         this.barge.resetForLevel(level);
         this.chainManager.clearAll();
@@ -702,13 +751,27 @@
         this.progression.loadLevel(level);
         this.obstacleManager.loadLevel(level);
         this.currentManager.loadLevel(level);
+        if (this.renderer && this.renderer.clearCelebrationParticles) {
+          this.renderer.clearCelebrationParticles();
+        }
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
         this.chainManager.clearAll();
+        if (this.renderer && this.renderer.clearCelebrationParticles) {
+          this.renderer.clearCelebrationParticles();
+        }
+      } else if (nextState === GAME_STATES.LEVEL_SELECT) {
+        if (this.renderer && this.renderer.clearCelebrationParticles) {
+          this.renderer.clearCelebrationParticles();
+        }
       } else if (
         nextState === GAME_STATES.LEVEL_COMPLETE ||
         nextState === GAME_STATES.GAME_OVER
       ) {
+        this.wasHauling = false;
+        this.barge.vx = 0;
+        this.barge.vy = 0;
+        this.barge.angularVel = 0;
         this.chainManager.clearAll();
       }
 
@@ -726,6 +789,7 @@
         level: this.getSelectedLevel(),
         navigationOrigin: this.navigationOrigin,
         completion: this.lastCompletion,
+        failure: this.lastFailure,
         gameOverReason: this.lastGameOverReason,
       });
       this.emit('hudUpdate', this.getHudSnapshot());
@@ -814,13 +878,15 @@
       if (idx === -1) return null;
       if (!this.isLevelUnlocked(levelId)) return null;
 
-      if (
-        this.runFinalized &&
-        this.lastCompletion &&
-        this.lastCompletion.completedLevel &&
-        this.lastCompletion.completedLevel.id === levelId
-      ) {
-        return this.lastCompletion;
+      if (this.runFinalized) {
+        if (
+          this.lastCompletion &&
+          this.lastCompletion.completedLevel &&
+          this.lastCompletion.completedLevel.id === levelId
+        ) {
+          return this.lastCompletion;
+        }
+        return null;
       }
 
       this.runFinalized = true;
@@ -911,6 +977,10 @@
         maxStars: progressSummary.maxStars,
       };
 
+      if (this.renderer && this.renderer.triggerVictoryCelebration) {
+        this.renderer.triggerVictoryCelebration();
+      }
+
       this.setState(GAME_STATES.LEVEL_COMPLETE);
       return this.lastCompletion;
     }
@@ -938,6 +1008,7 @@
       this.runElapsedSeconds = 0;
       this.runFinalized = false;
       this.lastCompletion = null;
+      this.lastFailure = null;
       this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
       this.score = 0;
       this.barge.resetForLevel(this.getSelectedLevel());
