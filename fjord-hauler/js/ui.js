@@ -230,6 +230,7 @@
         readyTime: document.getElementById('ready-time'),
         readyBarges: document.getElementById('ready-barges'),
         readyTarget: document.getElementById('ready-target'),
+        readyBrief: document.getElementById('ready-channel-brief'),
         readyBackBtn: document.getElementById('btn-ready-back'),
 
         completePanel: document.getElementById('complete-panel'),
@@ -869,6 +870,20 @@
       this.dom.readyTime.textContent = formatClock(level.timeLimitSeconds);
       this.dom.readyBarges.textContent = String(level.bargeCount);
       this.dom.readyTarget.textContent = formatScore(level.targetScore);
+
+      if (this.dom.readyBrief) {
+        const presetLabel =
+          (level.weatherPreset &&
+            CONFIG.weatherPresets &&
+            CONFIG.weatherPresets[level.weatherPreset] &&
+            CONFIG.weatherPresets[level.weatherPreset].label) ||
+          'Arctic Conditions';
+        const cpCount = Array.isArray(level.checkpoints) ? level.checkpoints.length : 0;
+        const rigCount = Array.isArray(level.rigs) ? level.rigs.length : 0;
+        const bergCount = Array.isArray(level.icebergs) ? level.icebergs.length : 0;
+        const routeNote = level.routeComplexity || 'Fairway Haul';
+        this.dom.readyBrief.textContent = `${routeNote} · ${cpCount} Checkpoints · ${rigCount} Rigs · ${bergCount} Icebergs · ${presetLabel}`;
+      }
 
       if (this.dom.readyBackBtn) {
         this.dom.readyBackBtn.textContent =

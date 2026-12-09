@@ -144,11 +144,18 @@
       this.currentLevel = level || CONFIG.levels[0];
       const env = this.currentLevel.environment || CONFIG.levels[0].environment;
       const specs = Array.isArray(this.currentLevel.rigs) ? this.currentLevel.rigs : [];
+      const radiusScale =
+        (this.currentLevel.handling && this.currentLevel.handling.interactionRadiusScale) || 1;
 
-      this.rigs = specs.map(
-        (spec, index) =>
-          new CapstanRig(spec, index, this.logicalWidth, this.logicalWaterHeight, env)
-      );
+      this.rigs = specs.map((spec, index) => {
+        const scaledSpec = {
+          ...spec,
+          interactionRadius: Math.round(
+            (spec.interactionRadius || CONFIG.capstan.defaultInteractionRadius) * radiusScale
+          ),
+        };
+        return new CapstanRig(scaledSpec, index, this.logicalWidth, this.logicalWaterHeight, env);
+      });
       this.nearestRig = null;
       this.selectedRig = null;
     }

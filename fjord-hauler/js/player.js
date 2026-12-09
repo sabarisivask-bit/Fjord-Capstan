@@ -293,6 +293,9 @@
     update(dt, input, level, elapsed, currentForce = null) {
       this.currentLevel = level || CONFIG.levels[0];
       const env = this.currentLevel.environment || CONFIG.levels[0].environment;
+      const handling = this.currentLevel.handling || {};
+      const thrustScale = handling.thrustScale || 1;
+      const turnScale = handling.turnScale || 1;
 
       // Smooth input ramping on engage, crisp engine cut on release so hull momentum glides naturally
       const throttleRate = Math.abs(input.throttle) > 0.01 ? 8.5 : 18;
@@ -302,9 +305,9 @@
 
       const currentSpeed = Math.hypot(this.vx, this.vy);
 
-      // Gradual rudder turning (responsive at idle, firmer while underway)
+      // Gradual rudder turning scaled cleanly by level handling config
       const turnMobility = 0.68 + 0.32 * Math.min(1, currentSpeed / 100);
-      const targetAngularVel = this.steerInput * CONFIG.player.turnRate * turnMobility;
+      const targetAngularVel = this.steerInput * CONFIG.player.turnRate * turnScale * turnMobility;
       this.angularVel = lerp(this.angularVel, targetAngularVel, Math.min(1, dt * 6.5));
       this.angle += this.angularVel * dt;
 
@@ -314,10 +317,10 @@
       const rx = -fy;
       const ry = fx;
 
-      // Apply forward/reverse propulsion
+      // Apply forward/reverse propulsion scaled by level balance
       if (Math.abs(this.throttleInput) > 0.01) {
         const accelScale = this.throttleInput > 0 ? 1 : 0.6;
-        const thrust = this.throttleInput * CONFIG.player.acceleration * accelScale;
+        const thrust = this.throttleInput * CONFIG.player.acceleration * thrustScale * accelScale;
         this.vx += fx * thrust * dt;
         this.vy += fy * thrust * dt;
       }
@@ -375,11 +378,13 @@
     applyHaulPull(ux, uy, safetyFactor, dt) {
       if (safetyFactor <= 0.01) return;
 
+      const handling = (this.currentLevel && this.currentLevel.handling) || {};
+      const haulScale = handling.haulPullScale || 1;
       const currentAlongPull = this.vx * ux + this.vy * uy;
-      const maxPull = CONFIG.hauling.maxHaulSpeed * safetyFactor;
+      const maxPull = CONFIG.hauling.maxHaulSpeed * haulScale * safetyFactor;
 
       if (currentAlongPull < maxPull) {
-        const pullAccel = CONFIG.hauling.pullAcceleration * safetyFactor;
+        const pullAccel = CONFIG.hauling.pullAcceleration * haulScale * safetyFactor;
         const deltaV = Math.min(pullAccel * dt, maxPull - currentAlongPull);
         this.vx += ux * deltaV;
         this.vy += uy * deltaV;
