@@ -266,11 +266,15 @@
      */
     start() {
       this.handleResize();
+      const onResize = () => this.handleResize();
       if ('ResizeObserver' in global && this.canvas.parentElement) {
-        this.resizeObserver = new ResizeObserver(() => this.handleResize());
+        this.resizeObserver = new ResizeObserver(onResize);
         this.resizeObserver.observe(this.canvas.parentElement);
-      } else {
-        global.addEventListener('resize', () => this.handleResize());
+      }
+      global.addEventListener('resize', onResize);
+      global.addEventListener('orientationchange', onResize);
+      if (global.visualViewport) {
+        global.visualViewport.addEventListener('resize', onResize);
       }
 
       this.lastTimestamp = performance.now();

@@ -326,6 +326,10 @@
       const safeH = Math.max(320, Math.round(height));
       const dpr = Math.min(global.devicePixelRatio || 1, CONFIG.canvas.maxDevicePixelRatio);
 
+      if (safeW === this.width && safeH === this.height && dpr === this.dpr && this.canvas.width === Math.round(safeW * dpr)) {
+        return;
+      }
+
       this.width = safeW;
       this.height = safeH;
       this.dpr = dpr;

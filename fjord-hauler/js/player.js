@@ -40,12 +40,16 @@
       this.handleKeyDown = this.handleKeyDown.bind(this);
       this.handleKeyUp = this.handleKeyUp.bind(this);
       this.handleBlur = this.handleBlur.bind(this);
+      this.handleVisibilityChange = this.handleVisibilityChange.bind(this);
     }
 
     init(touchContainer) {
       global.addEventListener('keydown', this.handleKeyDown);
       global.addEventListener('keyup', this.handleKeyUp);
       global.addEventListener('blur', this.handleBlur);
+      if (global.document) {
+        global.document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      }
 
       if (touchContainer) {
         this.bindTouchControls(touchContainer);
@@ -129,6 +133,12 @@
       this.reset();
     }
 
+    handleVisibilityChange() {
+      if (global.document && global.document.hidden) {
+        this.reset();
+      }
+    }
+
     normalizeKey(key) {
       switch (key) {
         case 'w':
@@ -156,6 +166,9 @@
 
     bindTouchControls(container) {
       this.touchButtons = Array.from(container.querySelectorAll('[data-control]'));
+      container.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+      });
 
       const releasePointer = (pointerId) => {
         if (!this.activePointers.has(pointerId)) return;

@@ -48,6 +48,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   background-color: var(--bg-navy);
   color: var(--ice-white);
   font-family: var(--font-sans);
@@ -85,7 +86,14 @@ body {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   user-select: none;
+}
+
+.app-shell[data-state="PLAYING"],
+.app-shell[data-state="PLAYING"] .game-canvas,
+.app-shell[data-state="PLAYING"] .ui-hud {
+  touch-action: none;
 }
 
 .game-canvas {
@@ -2046,6 +2054,10 @@ kbd {
 }
 
 @media (max-width: 720px) {
+  .ui-hud {
+    padding: max(54px, calc(env(safe-area-inset-top) + 46px)) 12px max(12px, env(safe-area-inset-bottom));
+  }
+
   .howto-grid {
     grid-template-columns: 1fr;
   }
@@ -2058,7 +2070,7 @@ kbd {
   .briefing-panel,
   .modal-panel,
   .wide-panel {
-    padding: 24px 20px;
+    padding: 22px 18px;
   }
 }
 
@@ -2100,6 +2112,10 @@ kbd {
     justify-self: end;
   }
 
+  .touch-helm-cluster {
+    gap: 6px;
+  }
+
   .helm-btn {
     width: 50px;
     height: 50px;
@@ -2108,14 +2124,15 @@ kbd {
   .helm-btn--interact {
     width: auto;
     min-width: 50px;
-    padding: 0 10px;
+    padding: 0 9px;
+    font-size: 0.7rem;
   }
 
   .helm-btn--haul {
     width: auto;
-    min-width: 68px;
-    padding: 0 12px;
-    font-size: 0.76rem;
+    min-width: 62px;
+    padding: 0 11px;
+    font-size: 0.74rem;
   }
 
   .hud-metric--rig,
@@ -2503,5 +2520,156 @@ kbd {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Phase 17: Ultra-Compact Portrait (360px), Tablet & Mobile Landscape Layouts
+   ========================================================================== */
+
+.ui-screen > .glass-panel,
+.ui-modal-backdrop > .modal-panel {
+  max-width: calc(100vw - 20px);
+}
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .wide-panel {
+    max-width: 740px;
+    padding: 24px 22px;
+  }
+
+  .level-card {
+    flex: 0 1 calc(50% - 8px);
+  }
+
+  .hud-primary-bar,
+  .hud-cluster--center {
+    max-width: min(100%, 960px);
+  }
+}
+
+@media (max-width: 375px) {
+  .ui-screen {
+    padding: 58px 10px 18px;
+  }
+
+  .ui-hud {
+    padding: max(48px, calc(env(safe-area-inset-top) + 42px)) 8px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .touch-helm-cluster {
+    gap: 5px;
+  }
+
+  .helm-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+  }
+
+  .helm-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .helm-btn--interact {
+    min-width: 45px;
+    padding: 0 7px;
+    font-size: 0.66rem;
+  }
+
+  .helm-btn--haul {
+    min-width: 56px;
+    padding: 0 9px;
+    font-size: 0.7rem;
+  }
+
+  .hud-cluster {
+    padding: 5px 8px;
+    gap: 4px 8px;
+  }
+}
+
+@media (max-height: 540px) {
+  .top-utility-bar {
+    top: 8px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .ui-screen {
+    padding: 46px 14px 12px;
+  }
+
+  .ui-hud {
+    padding: 44px 12px 10px;
+  }
+
+  .hud-top-row {
+    gap: 4px;
+  }
+
+  .hud-primary-bar {
+    padding: 5px 10px;
+    gap: 8px;
+  }
+
+  .hud-cluster {
+    padding: 4px 10px;
+    gap: 4px 10px;
+  }
+
+  .hud-checkpoint-name,
+  .hud-difficulty-pill,
+  .hud-notifications,
+  .hud-hint-text {
+    display: none;
+  }
+
+  .hud-bottom-bar {
+    width: 100%;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .touch-helm-cluster {
+    display: inline-flex;
+    gap: 6px;
+  }
+
+  .helm-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .helm-btn--haul {
+    min-width: 62px;
+    padding: 0 10px;
+  }
+
+  .helm-btn--interact {
+    min-width: 48px;
+    padding: 0 8px;
+  }
+
+  .foundation-pill {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .menu-panel,
+  .briefing-panel,
+  .modal-panel,
+  .results-panel,
+  .failure-panel {
+    padding: 16px 18px;
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+
+  .wide-panel {
+    padding: 16px 18px;
   }
 }
