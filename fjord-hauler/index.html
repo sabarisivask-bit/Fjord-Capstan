@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 11 · Premium HUD</span>
+          <span class="footer-meta">Phase 12 · Progression &amp; Victory</span>
         </footer>
       </section>
     </main>
@@ -408,30 +408,69 @@
     </section>
 
     <!-- =========================================================
-         STATE: LEVEL_COMPLETE
+         STATE: LEVEL_COMPLETE (Results & Final Victory Screen)
          ========================================================= -->
     <section id="view-level-complete" class="ui-screen ui-screen--overlay" data-screen="LEVEL_COMPLETE" aria-label="Level Complete" hidden>
-      <div class="modal-panel glass-panel" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+      <div id="complete-panel" class="modal-panel glass-panel results-panel" data-victory="false" role="dialog" aria-modal="true" aria-labelledby="complete-title">
         <p class="eyebrow-tag" id="complete-eyebrow">BERTH SECURED</p>
+        <p class="results-channel-name" id="complete-level-name">LVL 01 · Frozen Passage</p>
         <h2 id="complete-title" class="panel-title">Channel Cleared</h2>
         <p class="panel-subtitle" id="complete-subtitle">Cargo delivered safely through the ice.</p>
 
-        <div class="briefing-stats briefing-stats--compact">
-          <div class="stat-tile">
-            <span class="stat-label">Final Score</span>
-            <strong class="stat-value tabular-nums" id="complete-score">1,450</strong>
-          </div>
-          <div class="stat-tile">
-            <span class="stat-label">Time Left</span>
-            <strong class="stat-value tabular-nums" id="complete-time">00:42</strong>
+        <div class="results-stars-row" id="complete-stars" aria-label="Level star rating">
+          <svg class="result-star" data-star="1" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.8L14.8 8.5L21 9.4L16.5 13.8L17.6 20L12 17L6.4 20L7.5 13.8L3 9.4L9.2 8.5L12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          <svg class="result-star" data-star="2" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.8L14.8 8.5L21 9.4L16.5 13.8L17.6 20L12 17L6.4 20L7.5 13.8L3 9.4L9.2 8.5L12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          <svg class="result-star" data-star="3" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.8L14.8 8.5L21 9.4L16.5 13.8L17.6 20L12 17L6.4 20L7.5 13.8L3 9.4L9.2 8.5L12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <p class="results-rating-label" id="complete-rating-label">2 / 3 Stars · Helmsman</p>
+
+        <div id="complete-victory-banner" class="victory-banner" hidden>
+          <p class="victory-banner-title">Arctic Expedition Complete</p>
+          <p class="victory-banner-copy">Every frozen channel from Frozen Passage to The Final Haul has been conquered.</p>
+          <div class="victory-totals">
+            <div class="victory-total-item">
+              <span class="stat-label">Expedition Score</span>
+              <strong class="stat-value tabular-nums" id="complete-total-score">0000</strong>
+            </div>
+            <div class="victory-total-item">
+              <span class="stat-label">Total Stars</span>
+              <strong class="stat-value tabular-nums" id="complete-total-stars">0 / 15 ★</strong>
+            </div>
           </div>
         </div>
 
-        <div class="modal-stack">
-          <button id="btn-next-level" type="button" class="btn btn-primary" data-action="next-level">Next Channel</button>
-          <button id="btn-complete-level-select" type="button" class="btn btn-secondary" data-action="level-select">Level Selection</button>
-          <button type="button" class="btn btn-ghost" data-action="restart">Replay Channel</button>
-          <button type="button" class="btn btn-ghost" data-action="back-menu">Main Menu</button>
+        <div class="briefing-stats briefing-stats--compact results-stats-grid">
+          <div class="stat-tile">
+            <span class="stat-label">Final Score <span class="new-best-pill" id="complete-new-best" hidden>NEW BEST</span></span>
+            <strong class="stat-value tabular-nums" id="complete-score">1,450</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Best Score</span>
+            <strong class="stat-value tabular-nums" id="complete-best-score">1,450</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Highest Combo</span>
+            <strong class="stat-value tabular-nums" id="complete-combo">0×</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">Completion Time</span>
+            <strong class="stat-value tabular-nums" id="complete-time">00:42</strong>
+            <span class="stat-subnote tabular-nums" id="complete-time-left">01:18 left</span>
+          </div>
+        </div>
+
+        <div class="modal-stack results-actions">
+          <button id="btn-next-level" type="button" class="btn btn-primary" data-action="next-level">Next Level</button>
+          <button id="btn-play-again" type="button" class="btn btn-primary" data-action="play-again" hidden>Play Again</button>
+          <button id="btn-replay-level" type="button" class="btn btn-secondary" data-action="restart">Replay Level</button>
+          <button id="btn-complete-level-select" type="button" class="btn btn-secondary" data-action="level-select">Level Select</button>
+          <button id="btn-complete-main-menu" type="button" class="btn btn-ghost" data-action="back-menu">Main Menu</button>
         </div>
       </div>
     </section>
@@ -551,9 +590,14 @@
         </div>
 
         <div class="panel-actions-row">
-          <button id="btn-reset-defaults" type="button" class="btn btn-ghost btn-sm" data-action="reset-settings">
-            Reset Defaults
-          </button>
+          <div class="settings-reset-group">
+            <button id="btn-reset-defaults" type="button" class="btn btn-ghost btn-sm" data-action="reset-settings">
+              Reset Defaults
+            </button>
+            <button id="btn-reset-progress" type="button" class="btn btn-ghost btn-sm btn-danger-ghost" data-action="reset-progress">
+              Reset Progress
+            </button>
+          </div>
           <button type="button" class="btn btn-primary" data-action="close-modal">Done</button>
         </div>
       </div>

@@ -952,6 +952,20 @@ body {
   color: var(--silver-muted);
 }
 
+.level-card-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  color: #f6cf78;
+  font-size: 0.72rem;
+}
+
+.level-card-best {
+  color: #8bf0df;
+  font-weight: 600;
+}
+
 .level-play-btn,
 .level-locked-btn {
   min-width: 90px;
@@ -2188,6 +2202,176 @@ kbd {
 
   .pause-stats-row {
     grid-template-columns: 1fr;
+  }
+
+  .results-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ==========================================================================
+   Phase 12: Results Screen, Star Rating & Final Victory Celebration
+   ========================================================================== */
+
+.results-panel {
+  max-width: 520px;
+  animation: modalRiseIn 260ms var(--ease-out);
+}
+
+.results-panel[data-victory="true"] {
+  border-color: rgba(109, 240, 207, 0.48);
+  box-shadow:
+    0 24px 54px rgba(2, 10, 18, 0.72),
+    0 0 36px rgba(94, 228, 207, 0.16);
+}
+
+.results-channel-name {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--glacier-blue);
+}
+
+.results-stars-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+}
+
+.result-star {
+  width: 30px;
+  height: 30px;
+  color: rgba(183, 202, 214, 0.34);
+  transition: transform 280ms var(--ease-out), color 220ms ease;
+}
+
+.result-star.is-earned {
+  color: #ffd67a;
+  fill: rgba(255, 214, 122, 0.9);
+  filter: drop-shadow(0 0 8px rgba(255, 214, 122, 0.45));
+  animation: starPop 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.result-star[data-star="2"].is-earned {
+  animation-delay: 110ms;
+}
+
+.result-star[data-star="3"].is-earned {
+  animation-delay: 220ms;
+}
+
+.results-rating-label {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--silver);
+}
+
+.victory-banner {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(11, 56, 78, 0.72) 0%, rgba(18, 92, 108, 0.45) 100%);
+  border: 1px solid rgba(109, 240, 207, 0.42);
+  text-align: center;
+}
+
+.victory-banner-title {
+  margin: 0 0 4px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8bf0df;
+}
+
+.victory-banner-copy {
+  margin: 0 0 10px;
+  font-size: 0.76rem;
+  color: var(--ice-white);
+}
+
+.victory-totals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.victory-total-item {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(4, 16, 28, 0.48);
+}
+
+.results-stats-grid {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 16px;
+}
+
+.stat-subnote {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--silver-muted);
+}
+
+.new-best-pill {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(94, 228, 207, 0.2);
+  color: #8bf0df;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.settings-reset-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-danger-ghost {
+  color: #ff9c9c;
+}
+
+.btn-danger-ghost:hover {
+  border-color: rgba(255, 124, 124, 0.45);
+  background: rgba(255, 110, 110, 0.1);
+}
+
+@keyframes modalRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes starPop {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 

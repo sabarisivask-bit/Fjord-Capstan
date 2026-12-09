@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.11.0',
-      phase: 'Phase 11 — Premium HUD & Gameplay Interface',
+      version: '0.12.0',
+      phase: 'Phase 12 — Level Progression & Unlock System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 

@@ -203,6 +203,8 @@
       this.lastCompletion = null;
       this.lastGameOverReason = 'The countdown expired before completing all hauling checkpoints.';
       this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
+      this.runElapsedSeconds = 0;
+      this.runFinalized = false;
       this.score = 0;
 
       this.audio = new AudioManager(this.saveData.settings);
@@ -246,6 +248,9 @@
         gameCompleted: false,
         controlTutorialSeen: false,
         bestScores: {},
+        bestCombos: {},
+        bestStars: {},
+        bestTimes: {},
         settings: {
           enabled: CONFIG.audio.enabledByDefault,
           masterVolume: CONFIG.audio.defaultMasterVolume,
@@ -255,10 +260,27 @@
         },
       };
 
+      const sanitizeNumericMap = (rawMap, minVal = 0, maxVal = Infinity) => {
+        const cleaned = {};
+        if (rawMap && typeof rawMap === 'object' && !Array.isArray(rawMap)) {
+          Object.entries(rawMap).forEach(([key, val]) => {
+            const numId = Number(key);
+            const numVal = Number(val);
+            if (validIds.has(numId) && Number.isFinite(numVal) && numVal >= minVal && numVal <= maxVal) {
+              cleaned[numId] = Math.round(numVal);
+            }
+          });
+        }
+        return cleaned;
+      };
+
       try {
         const raw = global.localStorage.getItem(CONFIG.game.storageKey);
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return defaults;
+        }
 
         const unlockedSet = new Set(defaultUnlocked);
         if (Array.isArray(parsed.unlockedLevelIds)) {
@@ -283,16 +305,13 @@
         const gameCompleted =
           Boolean(parsed.gameCompleted) || completedSet.has(finalLevelId);
 
-        const bestScores = {};
-        if (parsed.bestScores && typeof parsed.bestScores === 'object') {
-          Object.entries(parsed.bestScores).forEach(([key, val]) => {
-            const numId = Number(key);
-            const scoreVal = Number(val);
-            if (validIds.has(numId) && Number.isFinite(scoreVal) && scoreVal >= 0) {
-              bestScores[numId] = Math.round(scoreVal);
-            }
-          });
-        }
+        const rawSettings =
+          parsed.settings && typeof parsed.settings === 'object' && !Array.isArray(parsed.settings)
+            ? parsed.settings
+            : {};
+        const validSnow = ['full', 'light', 'off'].includes(rawSettings.snowDensity)
+          ? rawSettings.snowDensity
+          : defaults.settings.snowDensity;
 
         return {
           levelSelectUnlocked: true,
@@ -300,10 +319,28 @@
           completedLevelIds: Array.from(completedSet).sort((a, b) => a - b),
           gameCompleted,
           controlTutorialSeen: Boolean(parsed.controlTutorialSeen),
-          bestScores,
+          bestScores: sanitizeNumericMap(parsed.bestScores, 0),
+          bestCombos: sanitizeNumericMap(parsed.bestCombos, 0),
+          bestStars: sanitizeNumericMap(parsed.bestStars, 1, 3),
+          bestTimes: sanitizeNumericMap(parsed.bestTimes, 0),
           settings: {
-            ...defaults.settings,
-            ...(parsed.settings || {}),
+            enabled:
+              typeof rawSettings.enabled === 'boolean'
+                ? rawSettings.enabled
+                : defaults.settings.enabled,
+            masterVolume:
+              Number.isFinite(Number(rawSettings.masterVolume))
+                ? clamp(Number(rawSettings.masterVolume), 0, 1)
+                : defaults.settings.masterVolume,
+            ambientVolume:
+              Number.isFinite(Number(rawSettings.ambientVolume))
+                ? clamp(Number(rawSettings.ambientVolume), 0, 1)
+                : defaults.settings.ambientVolume,
+            sfxVolume:
+              Number.isFinite(Number(rawSettings.sfxVolume))
+                ? clamp(Number(rawSettings.sfxVolume), 0, 1)
+                : defaults.settings.sfxVolume,
+            snowDensity: validSnow,
           },
         };
       } catch (_err) {
@@ -479,6 +516,7 @@
           }
         }
 
+        this.runElapsedSeconds += dt;
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
         if (this.timerRemaining <= 0) {
           this.triggerGameOver(
@@ -655,6 +693,8 @@
         }
         const level = this.getSelectedLevel();
         this.timerRemaining = level.timeLimitSeconds;
+        this.runElapsedSeconds = 0;
+        this.runFinalized = false;
         this.score = 0;
         this.barge.resetForLevel(level);
         this.chainManager.clearAll();
@@ -720,6 +760,8 @@
 
       this.selectedLevelIndex = idx;
       this.timerRemaining = CONFIG.levels[idx].timeLimitSeconds;
+      this.runElapsedSeconds = 0;
+      this.runFinalized = false;
       this.score = 0;
       this.barge.resetForLevel(CONFIG.levels[idx]);
       this.chainManager.clearAll();
@@ -745,8 +787,24 @@
       return this.setState(GAME_STATES.READY, { origin });
     }
 
+    computeStarRating(score, level) {
+      const thresholds = CONFIG.score.starThresholds || {
+        oneStar: 1000,
+        twoStars: 1800,
+        threeStars: 2600,
+      };
+      const target = (level && level.targetScore) || thresholds.oneStar;
+      const threeThreshold = Math.max(thresholds.threeStars, Math.round(target * 1.35));
+      const twoThreshold = Math.max(thresholds.twoStars, target);
+
+      if (score >= threeThreshold) return 3;
+      if (score >= twoThreshold) return 2;
+      return 1;
+    }
+
     /**
      * Record level completion, unlock the next level, and mark game completion on Level 5.
+     * Prevents duplicate completion rewards within the same run.
      * @param {number} [levelId]
      * @param {number} [achievedScore]
      * @returns {object|null}
@@ -755,6 +813,22 @@
       const idx = CONFIG.levels.findIndex((lvl) => lvl.id === levelId);
       if (idx === -1) return null;
       if (!this.isLevelUnlocked(levelId)) return null;
+
+      if (
+        this.runFinalized &&
+        this.lastCompletion &&
+        this.lastCompletion.completedLevel &&
+        this.lastCompletion.completedLevel.id === levelId
+      ) {
+        return this.lastCompletion;
+      }
+
+      this.runFinalized = true;
+      this.wasHauling = false;
+      this.barge.vx = 0;
+      this.barge.vy = 0;
+      this.barge.angularVel = 0;
+      this.chainManager.clearAll();
 
       const completedLevel = CONFIG.levels[idx];
       const computedScore = Number.isFinite(achievedScore)
@@ -766,6 +840,13 @@
 
       this.score = computedScore;
 
+      const highestCombo = Math.max(
+        this.progression ? this.progression.maxComboReached : 0,
+        this.progression ? this.progression.comboCount : 0
+      );
+      const completionTime = Math.max(0, Math.round(this.runElapsedSeconds));
+      const stars = this.computeStarRating(computedScore, completedLevel);
+
       if (!this.saveData.completedLevelIds.includes(levelId)) {
         this.saveData.completedLevelIds = [
           ...this.saveData.completedLevelIds,
@@ -774,8 +855,24 @@
       }
 
       const prevBest = this.saveData.bestScores[levelId] || 0;
-      if (computedScore > prevBest) {
-        this.saveData.bestScores[levelId] = computedScore;
+      const isNewBest = computedScore > prevBest;
+      const bestScore = isNewBest ? computedScore : prevBest;
+      this.saveData.bestScores[levelId] = bestScore;
+
+      if (!this.saveData.bestCombos) this.saveData.bestCombos = {};
+      if (highestCombo > (this.saveData.bestCombos[levelId] || 0)) {
+        this.saveData.bestCombos[levelId] = highestCombo;
+      }
+
+      if (!this.saveData.bestStars) this.saveData.bestStars = {};
+      if (stars > (this.saveData.bestStars[levelId] || 0)) {
+        this.saveData.bestStars[levelId] = stars;
+      }
+
+      if (!this.saveData.bestTimes) this.saveData.bestTimes = {};
+      const prevTime = this.saveData.bestTimes[levelId];
+      if (!Number.isFinite(prevTime) || completionTime < prevTime) {
+        this.saveData.bestTimes[levelId] = completionTime;
       }
 
       const nextLevel = CONFIG.levels[idx + 1] || null;
@@ -794,7 +891,8 @@
       }
 
       this.persistSaveData();
-      this.emit('progressChange', this.getProgress());
+      const progressSummary = this.getProgress();
+      this.emit('progressChange', progressSummary);
 
       this.lastCompletion = {
         completedLevel,
@@ -802,7 +900,15 @@
         newlyUnlockedLevel,
         gameCompleted: this.saveData.gameCompleted,
         score: computedScore,
+        bestScore,
+        isNewBest,
+        highestCombo,
+        stars,
         timeRemaining: this.timerRemaining,
+        completionTime,
+        totalScore: progressSummary.totalScore,
+        totalStars: progressSummary.totalStars,
+        maxStars: progressSummary.maxStars,
       };
 
       this.setState(GAME_STATES.LEVEL_COMPLETE);
@@ -825,8 +931,15 @@
       this.saveData.completedLevelIds = [];
       this.saveData.gameCompleted = false;
       this.saveData.bestScores = {};
+      this.saveData.bestCombos = {};
+      this.saveData.bestStars = {};
+      this.saveData.bestTimes = {};
       this.selectedLevelIndex = 0;
+      this.runElapsedSeconds = 0;
+      this.runFinalized = false;
       this.lastCompletion = null;
+      this.timerRemaining = this.getSelectedLevel().timeLimitSeconds;
+      this.score = 0;
       this.barge.resetForLevel(this.getSelectedLevel());
       this.chainManager.clearAll();
       this.rigManager.loadLevel(this.getSelectedLevel());
@@ -859,13 +972,33 @@
     }
 
     getProgress() {
+      const bestScores = { ...this.saveData.bestScores };
+      const bestStars = { ...(this.saveData.bestStars || {}) };
+      const bestCombos = { ...(this.saveData.bestCombos || {}) };
+      const bestTimes = { ...(this.saveData.bestTimes || {}) };
+
+      const totalScore = Object.values(bestScores).reduce(
+        (sum, val) => sum + (Number.isFinite(val) ? val : 0),
+        0
+      );
+      const totalStars = Object.values(bestStars).reduce(
+        (sum, val) => sum + (Number.isFinite(val) ? val : 0),
+        0
+      );
+
       return {
         levelSelectUnlocked: this.saveData.levelSelectUnlocked,
         unlockedLevelIds: [...this.saveData.unlockedLevelIds],
         completedLevelIds: [...this.saveData.completedLevelIds],
         gameCompleted: Boolean(this.saveData.gameCompleted),
         totalLevels: CONFIG.levels.length,
-        bestScores: { ...this.saveData.bestScores },
+        bestScores,
+        bestCombos,
+        bestStars,
+        bestTimes,
+        totalScore,
+        totalStars,
+        maxStars: CONFIG.levels.length * 3,
       };
     }
 

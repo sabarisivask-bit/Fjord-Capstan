@@ -232,12 +232,24 @@
         readyTarget: document.getElementById('ready-target'),
         readyBackBtn: document.getElementById('btn-ready-back'),
 
+        completePanel: document.getElementById('complete-panel'),
         completeEyebrow: document.getElementById('complete-eyebrow'),
+        completeLevelName: document.getElementById('complete-level-name'),
         completeTitle: document.getElementById('complete-title'),
         completeSubtitle: document.getElementById('complete-subtitle'),
+        completeStars: document.getElementById('complete-stars'),
+        completeRatingLabel: document.getElementById('complete-rating-label'),
+        completeVictoryBanner: document.getElementById('complete-victory-banner'),
+        completeTotalScore: document.getElementById('complete-total-score'),
+        completeTotalStars: document.getElementById('complete-total-stars'),
         completeScore: document.getElementById('complete-score'),
+        completeNewBest: document.getElementById('complete-new-best'),
+        completeBestScore: document.getElementById('complete-best-score'),
+        completeCombo: document.getElementById('complete-combo'),
         completeTime: document.getElementById('complete-time'),
+        completeTimeLeft: document.getElementById('complete-time-left'),
         nextLevelBtn: document.getElementById('btn-next-level'),
+        playAgainBtn: document.getElementById('btn-play-again'),
 
         hudChannel: document.getElementById('hud-channel'),
         hudDifficulty: document.getElementById('hud-difficulty'),
@@ -412,6 +424,20 @@
           this.engine.resetSettingsToDefaults();
           this.engine.audio.playUiCue('click');
           this.showToast('Settings restored to defaults.');
+          break;
+
+        case 'reset-progress':
+          this.engine.resetProgress();
+          this.renderLevelCards();
+          this.engine.audio.playUiCue('click');
+          this.showToast('Expedition progress reset.');
+          break;
+
+        case 'play-again':
+          this.closeModal();
+          if (this.engine.launchLevel(CONFIG.levels[0].id, GAME_STATES.MENU)) {
+            this.engine.audio.playUiCue('confirm');
+          }
           break;
 
         case 'start-playing':
@@ -854,19 +880,83 @@
 
     populateLevelComplete(completion, fallbackLevel) {
       const level = (completion && completion.completedLevel) || fallbackLevel;
+      const progress = this.engine.getProgress();
       const gameCompleted = completion ? completion.gameCompleted : this.engine.isGameCompleted();
       const score = completion ? completion.score : this.engine.score;
+      const bestScore =
+        completion && Number.isFinite(completion.bestScore)
+          ? completion.bestScore
+          : Math.max(score, (level && progress.bestScores[level.id]) || 0);
+      const isNewBest = Boolean(completion && completion.isNewBest);
+      const highestCombo = completion ? completion.highestCombo || 0 : 0;
+      const stars =
+        completion && completion.stars
+          ? completion.stars
+          : this.engine.computeStarRating(score, level);
       const timeRemaining = completion ? completion.timeRemaining : this.engine.timerRemaining;
+      const completionTime =
+        completion && Number.isFinite(completion.completionTime)
+          ? completion.completionTime
+          : Math.max(0, Math.round((level ? level.timeLimitSeconds : 120) - timeRemaining));
       const nextLevel = completion ? completion.nextLevel : null;
+      const finalLevelId = CONFIG.levels[CONFIG.levels.length - 1].id;
+      const isFinalVictory = Boolean(gameCompleted && level && level.id === finalLevelId);
 
+      if (this.dom.completePanel) {
+        this.dom.completePanel.setAttribute('data-victory', String(isFinalVictory));
+      }
+      if (this.dom.completeLevelName && level) {
+        this.dom.completeLevelName.textContent = `LVL ${level.numberLabel} · ${level.name}`;
+      }
       if (this.dom.completeScore) {
         this.dom.completeScore.textContent = formatScore(score);
       }
+      if (this.dom.completeNewBest) {
+        this.dom.completeNewBest.hidden = !isNewBest;
+      }
+      if (this.dom.completeBestScore) {
+        this.dom.completeBestScore.textContent = formatScore(bestScore);
+      }
+      if (this.dom.completeCombo) {
+        this.dom.completeCombo.textContent = `${highestCombo}×`;
+      }
       if (this.dom.completeTime) {
-        this.dom.completeTime.textContent = formatClock(timeRemaining);
+        this.dom.completeTime.textContent = formatClock(completionTime);
+      }
+      if (this.dom.completeTimeLeft) {
+        this.dom.completeTimeLeft.textContent = `${formatClock(timeRemaining)} left`;
       }
 
-      if (gameCompleted && level && level.id === CONFIG.levels[CONFIG.levels.length - 1].id) {
+      if (this.dom.completeStars) {
+        const starEls = this.dom.completeStars.querySelectorAll('.result-star');
+        starEls.forEach((el, idx) => {
+          el.classList.remove('is-earned');
+          void el.offsetWidth;
+          if (idx < stars) {
+            el.classList.add('is-earned');
+          }
+        });
+        this.dom.completeStars.setAttribute('aria-label', `${stars} out of 3 stars earned`);
+      }
+
+      if (this.dom.completeRatingLabel) {
+        const rankTitles = { 1: 'Safe Berth', 2: 'Helmsman', 3: 'Master Mariner' };
+        this.dom.completeRatingLabel.textContent = `${stars} / 3 Stars · ${rankTitles[stars] || 'Cleared'}`;
+      }
+
+      if (this.dom.completeVictoryBanner) {
+        this.dom.completeVictoryBanner.hidden = !isFinalVictory;
+        if (isFinalVictory) {
+          if (this.dom.completeTotalScore) {
+            this.dom.completeTotalScore.textContent = formatScore(progress.totalScore || score);
+          }
+          if (this.dom.completeTotalStars) {
+            this.dom.completeTotalStars.textContent = `${progress.totalStars || stars} / ${progress.maxStars || 15} ★`;
+          }
+        }
+      }
+
+      if (isFinalVictory) {
         this.dom.completeEyebrow.textContent = 'EXPEDITION COMPLETE';
         this.dom.completeTitle.textContent = 'All 5 Channels Mastered';
         this.dom.completeSubtitle.textContent =
@@ -882,7 +972,10 @@
       }
 
       if (this.dom.nextLevelBtn) {
-        this.dom.nextLevelBtn.hidden = !nextLevel;
+        this.dom.nextLevelBtn.hidden = !nextLevel || isFinalVictory;
+      }
+      if (this.dom.playAgainBtn) {
+        this.dom.playAgainBtn.hidden = !isFinalVictory;
       }
     }
 
@@ -1210,7 +1303,11 @@
       }
 
       if (levelProgressText) {
-        levelProgressText.textContent = `${unlockedCount} / ${total} Channels Unlocked · ${completedCount} / ${total} Completed`;
+        const starSummary =
+          progress.totalStars > 0
+            ? ` · ${progress.totalStars} / ${progress.maxStars || total * 3} ★`
+            : '';
+        levelProgressText.textContent = `${unlockedCount} / ${total} Channels Unlocked · ${completedCount} / ${total} Completed${starSummary}`;
       }
 
       if (levelProgressFill) {
@@ -1266,9 +1363,13 @@
 
       grid.innerHTML = '';
 
+      const progress = this.engine.getProgress();
+
       CONFIG.levels.forEach((level) => {
         const unlocked = this.engine.isLevelUnlocked(level.id);
         const completed = this.engine.isLevelCompleted(level.id);
+        const bestScore = (progress.bestScores && progress.bestScores[level.id]) || 0;
+        const stars = (progress.bestStars && progress.bestStars[level.id]) || 0;
 
         const card = document.createElement('article');
         card.className = `level-card ${
@@ -1300,8 +1401,8 @@
         const statusIcon = completed ? checkIconSvg : !unlocked ? lockIconSvg : '';
 
         const actionMarkup = unlocked
-          ? `<button type="button" class="btn btn-primary btn-sm level-play-btn" data-action="select-level" data-level-id="${level.id}" aria-label="Play Level ${level.id}: ${level.name}">
-               <span>Play</span>
+          ? `<button type="button" class="btn btn-primary btn-sm level-play-btn" data-action="select-level" data-level-id="${level.id}" aria-label="${completed ? 'Replay' : 'Play'} Level ${level.id}: ${level.name}">
+               <span>${completed ? 'Replay' : 'Play'}</span>
                <span class="btn-arrow" aria-hidden="true">→</span>
              </button>`
           : `<button type="button" class="btn btn-locked btn-sm level-locked-btn" data-action="locked-level" data-level-id="${level.id}" aria-disabled="true" aria-label="Level ${level.id} ${level.name} is locked">
@@ -1340,9 +1441,14 @@
 
           <div class="level-card-footer">
             <div class="level-meta">
-              <span>${formatClock(level.timeLimitSeconds)}</span>
-              <span>•</span>
-              <span>${level.bargeCount} ${level.bargeCount === 1 ? 'Barge' : 'Barges'}</span>
+              ${
+                completed && bestScore > 0
+                  ? `<span class="level-card-best tabular-nums">${formatScore(bestScore)}</span>
+                     <span class="level-card-stars" aria-label="${stars} stars">${'★'.repeat(stars)}${'☆'.repeat(Math.max(0, 3 - stars))}</span>`
+                  : `<span>${formatClock(level.timeLimitSeconds)}</span>
+                     <span>•</span>
+                     <span>${level.bargeCount} ${level.bargeCount === 1 ? 'Barge' : 'Barges'}</span>`
+              }
             </div>
             ${actionMarkup}
           </div>
