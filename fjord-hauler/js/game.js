@@ -10,6 +10,7 @@
   const {
     CONFIG,
     GAME_STATES,
+    AudioManager,
     ArcticSceneRenderer,
     InputController,
     BargeController,
@@ -29,154 +30,6 @@
    */
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
-  }
-
-  /**
-   * Lightweight procedural audio manager using Web Audio API.
-   * Initializes lazily on user interaction so browsers never emit autoplay errors.
-   */
-  class AudioManager {
-    constructor(settings) {
-      this.settings = { ...settings };
-      this.ctx = null;
-      this.masterGain = null;
-      this.ambientGain = null;
-      this.ambientStarted = false;
-    }
-
-    /**
-     * Ensure AudioContext exists and is resumed after a user gesture.
-     */
-    unlock() {
-      const AudioCtx = global.AudioContext || global.webkitAudioContext;
-      if (!AudioCtx) return;
-
-      if (!this.ctx) {
-        try {
-          this.ctx = new AudioCtx();
-          this.masterGain = this.ctx.createGain();
-          this.ambientGain = this.ctx.createGain();
-          this.ambientGain.connect(this.masterGain);
-          this.masterGain.connect(this.ctx.destination);
-          this.syncVolumes();
-        } catch (_err) {
-          this.ctx = null;
-          return;
-        }
-      }
-
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-
-      if (!this.ambientStarted && this.settings.enabled) {
-        this.startAmbientWind();
-      }
-    }
-
-    /**
-     * Build a gentle filtered noise bed evoking distant Arctic fjord wind.
-     */
-    startAmbientWind() {
-      if (!this.ctx || !this.ambientGain || this.ambientStarted) return;
-
-      try {
-        const bufferSize = this.ctx.sampleRate * 3;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        let lastOut = 0;
-
-        for (let i = 0; i < bufferSize; i += 1) {
-          const white = Math.random() * 2 - 1;
-          lastOut = (lastOut + 0.02 * white) / 1.02;
-          data[i] = lastOut * 2.4;
-        }
-
-        const source = this.ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 340;
-        filter.Q.value = 0.7;
-
-        source.connect(filter);
-        filter.connect(this.ambientGain);
-        source.start(0);
-        this.ambientStarted = true;
-      } catch (_err) {
-        // Ignore non-critical audio initialization failures.
-      }
-    }
-
-    /**
-     * Update gain nodes to reflect current settings.
-     * @param {object} [nextSettings]
-     */
-    syncVolumes(nextSettings) {
-      if (nextSettings) {
-        this.settings = { ...this.settings, ...nextSettings };
-      }
-      if (!this.ctx || !this.masterGain || !this.ambientGain) return;
-
-      const now = this.ctx.currentTime;
-      const masterLevel = this.settings.enabled ? this.settings.masterVolume : 0;
-      this.masterGain.gain.setTargetAtTime(masterLevel, now, 0.04);
-      this.ambientGain.gain.setTargetAtTime(this.settings.ambientVolume * 0.28, now, 0.06);
-
-      if (this.settings.enabled && !this.ambientStarted) {
-        this.startAmbientWind();
-      }
-    }
-
-    /**
-     * Play a subtle maritime glass chime for button feedback.
-     * @param {'click'|'locked'|'confirm'|'complete'} [type]
-     */
-    playUiCue(type = 'click') {
-      if (!this.settings.enabled) return;
-      this.unlock();
-      if (!this.ctx || !this.masterGain || this.ctx.state !== 'running') return;
-
-      try {
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        const volume = clamp(this.settings.sfxVolume * 0.14, 0, 0.2);
-
-        if (type === 'locked') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(190, now);
-          osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
-        } else if (type === 'confirm') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
-        } else if (type === 'complete') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.setValueAtTime(659.25, now + 0.08);
-          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.22);
-        } else {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(640, now);
-          osc.frequency.exponentialRampToValueAtTime(480, now + 0.07);
-        }
-
-        const duration = type === 'complete' ? 0.26 : 0.16;
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(volume, now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-        osc.connect(gain);
-        gain.connect(this.masterGain);
-        osc.start(now);
-        osc.stop(now + duration + 0.01);
-      } catch (_err) {
-        // Ignore transient Web Audio errors.
-      }
-    }
   }
 
   /**
@@ -209,6 +62,9 @@
       this.score = 0;
 
       this.audio = new AudioManager(this.saveData.settings);
+      this.audio.setMusicTrack(
+        this.audio.resolveTrackForState(this.state, this.getSelectedLevel())
+      );
       this.input = new InputController();
       this.barge = new BargeController();
       this.barge.resetForLevel(this.getSelectedLevel());
@@ -226,6 +82,10 @@
       this.renderer.setLevel(this.getSelectedLevel());
       this.modalOpen = false;
       this.wasHauling = false;
+      this.lastTimerAudioCueState = 'normal';
+      this.moveSoundCooldown = 0;
+      this.splashSoundCooldown = 0;
+      this.timerWarningTickCooldown = 0;
 
       this.rafId = null;
       this.lastTimestamp = 0;
@@ -254,7 +114,10 @@
         bestTimes: {},
         settings: {
           enabled: CONFIG.audio.enabledByDefault,
+          musicEnabled: CONFIG.audio.musicEnabledByDefault,
+          sfxEnabled: CONFIG.audio.sfxEnabledByDefault,
           masterVolume: CONFIG.audio.defaultMasterVolume,
+          musicVolume: CONFIG.audio.defaultMusicVolume,
           ambientVolume: CONFIG.audio.defaultAmbientVolume,
           sfxVolume: CONFIG.audio.defaultSfxVolume,
           snowDensity: this.prefersReducedMotion() ? 'light' : 'full',
@@ -329,14 +192,30 @@
               typeof rawSettings.enabled === 'boolean'
                 ? rawSettings.enabled
                 : defaults.settings.enabled,
+            musicEnabled:
+              typeof rawSettings.musicEnabled === 'boolean'
+                ? rawSettings.musicEnabled
+                : defaults.settings.musicEnabled,
+            sfxEnabled:
+              typeof rawSettings.sfxEnabled === 'boolean'
+                ? rawSettings.sfxEnabled
+                : defaults.settings.sfxEnabled,
             masterVolume:
               Number.isFinite(Number(rawSettings.masterVolume))
                 ? clamp(Number(rawSettings.masterVolume), 0, 1)
                 : defaults.settings.masterVolume,
+            musicVolume:
+              Number.isFinite(Number(rawSettings.musicVolume))
+                ? clamp(Number(rawSettings.musicVolume), 0, 1)
+                : Number.isFinite(Number(rawSettings.ambientVolume))
+                  ? clamp(Number(rawSettings.ambientVolume), 0, 1)
+                  : defaults.settings.musicVolume,
             ambientVolume:
-              Number.isFinite(Number(rawSettings.ambientVolume))
-                ? clamp(Number(rawSettings.ambientVolume), 0, 1)
-                : defaults.settings.ambientVolume,
+              Number.isFinite(Number(rawSettings.musicVolume))
+                ? clamp(Number(rawSettings.musicVolume), 0, 1)
+                : Number.isFinite(Number(rawSettings.ambientVolume))
+                  ? clamp(Number(rawSettings.ambientVolume), 0, 1)
+                  : defaults.settings.ambientVolume,
             sfxVolume:
               Number.isFinite(Number(rawSettings.sfxVolume))
                 ? clamp(Number(rawSettings.sfxVolume), 0, 1)
@@ -437,7 +316,7 @@
           activeLevel
         );
         if (currentEvent) {
-          this.audio.playUiCue('click');
+          this.audio.playSfx('current_strong');
           this.emit('weatherEvent', currentEvent);
         }
         const currentForce = this.currentManager.getForceForBarge();
@@ -470,7 +349,7 @@
             collisionEvent.comboPenaltyStep
           );
           this.score = this.progression.score;
-          this.audio.playUiCue('locked');
+          this.audio.playSfx('collision');
           this.emit('obstacleEvent', {
             ...collisionEvent,
             ...penaltyResult,
@@ -485,7 +364,34 @@
         const haulingNow = Boolean(this.chainManager.getSnapshot().isHauling);
         if (haulingNow !== this.wasHauling) {
           this.wasHauling = haulingNow;
-          this.audio.playUiCue(haulingNow ? 'confirm' : 'click');
+          this.audio.playSfx(haulingNow ? 'haul_start' : 'haul_stop');
+        }
+
+        this.moveSoundCooldown = Math.max(0, this.moveSoundCooldown - dt);
+        this.splashSoundCooldown = Math.max(0, this.splashSoundCooldown - dt);
+        const speedRatio = clamp(
+          (this.barge.speed || 0) / CONFIG.player.maxSpeed,
+          0,
+          1
+        );
+        if (
+          this.moveSoundCooldown <= 0 &&
+          (Math.abs(axes.throttle) > 0 || speedRatio > 0.28)
+        ) {
+          this.audio.playSfx('barge_move', {
+            intensity: clamp(speedRatio * 0.85 + Math.abs(axes.throttle) * 0.35, 0.25, 1),
+          });
+          this.moveSoundCooldown = 0.34;
+        }
+        if (
+          this.splashSoundCooldown <= 0 &&
+          ((Math.abs(axes.steer) > 0.45 && speedRatio > 0.18) ||
+            (speedRatio > 0.36 && haulingNow))
+        ) {
+          this.audio.playSfx('water_splash', {
+            intensity: clamp(speedRatio, 0.3, 1),
+          });
+          this.splashSoundCooldown = 0.72;
         }
 
         const progEvent = this.progression.update(
@@ -501,7 +407,12 @@
             const maxCap =
               activeLevel.timeLimitSeconds + CONFIG.timer.maxBonusOverStartSeconds;
             this.timerRemaining = Math.min(maxCap, this.timerRemaining + progEvent.timeBonus);
-            this.audio.playUiCue(progEvent.allCompleted ? 'complete' : 'confirm');
+            if (!progEvent.allCompleted) {
+              this.audio.playSfx('checkpoint');
+              if (progEvent.comboCount > 1) {
+                this.audio.playSfx('combo', { comboCount: progEvent.comboCount });
+              }
+            }
             this.emit('progressionEvent', progEvent);
 
             if (progEvent.allCompleted) {
@@ -512,13 +423,31 @@
               return;
             }
           } else if (progEvent.type === 'combo_reset') {
-            this.audio.playUiCue('locked');
+            this.audio.playSfx('locked');
             this.emit('progressionEvent', progEvent);
           }
         }
 
         this.runElapsedSeconds += dt;
         this.timerRemaining = Math.max(0, this.timerRemaining - dt);
+        this.timerWarningTickCooldown = Math.max(0, this.timerWarningTickCooldown - dt);
+        const timerWarnState = this.getTimerWarningState();
+        if (
+          this.timerRemaining > 0.4 &&
+          (timerWarnState === 'warning' || timerWarnState === 'critical')
+        ) {
+          if (
+            timerWarnState !== this.lastTimerAudioCueState ||
+            this.timerWarningTickCooldown <= 0
+          ) {
+            this.audio.playSfx('timer_warning', {
+              urgent: timerWarnState === 'critical',
+            });
+            this.timerWarningTickCooldown =
+              timerWarnState === 'critical' ? 1.0 : 1.9;
+          }
+        }
+        this.lastTimerAudioCueState = timerWarnState;
         if (this.timerRemaining <= 0) {
           this.triggerGameOver(
             'Time expired before completing all hauling checkpoints.'
@@ -604,7 +533,8 @@
         elapsedTime: Math.max(0, Math.round(this.runElapsedSeconds)),
       };
 
-      this.audio.playUiCue('locked');
+      this.audio.stopGameplaySfx();
+      this.audio.playSfx('failure');
       this.setState(GAME_STATES.GAME_OVER);
       return this.lastFailure;
     }
@@ -633,14 +563,15 @@
       const connectResult = this.chainManager.connect(nearestRig, this.barge);
       if (connectResult.success) {
         this.rigManager.selectedRig = nearestRig;
-        this.audio.playUiCue('confirm');
+        this.audio.playSfx('capstan_activate');
+        this.audio.playSfx('chain_connect');
         this.emit('hudUpdate', this.getHudSnapshot());
         const payload = { success: true, rig: nearestRig, activated: true, chain: connectResult.chain };
         this.emit('rigInteract', payload);
         return payload;
       }
 
-      this.audio.playUiCue('locked');
+      this.audio.playSfx('locked');
       return { success: false, reason: connectResult.reason, rig: nearestRig, activated: nearestRig.active };
     }
 
@@ -660,10 +591,10 @@
         if (comboEvent) {
           this.emit('progressionEvent', comboEvent);
         }
-        this.audio.playUiCue('click');
+        this.audio.playSfx('chain_disconnect');
         this.emit('hudUpdate', this.getHudSnapshot());
       } else {
-        this.audio.playUiCue('locked');
+        this.audio.playSfx('locked');
       }
       return res;
     }
@@ -783,6 +714,25 @@
       this.state = nextState;
       this.syncInputActivation();
 
+      if (nextState !== GAME_STATES.PLAYING) {
+        this.audio.stopGameplaySfx();
+      }
+      if (nextState === GAME_STATES.READY) {
+        this.lastTimerAudioCueState = 'normal';
+        this.timerWarningTickCooldown = 0;
+        this.moveSoundCooldown = 0;
+        this.splashSoundCooldown = 0;
+      }
+      this.audio.setPaused(nextState === GAME_STATES.PAUSED);
+      this.audio.setMusicTrack(
+        this.audio.resolveTrackForState(nextState, this.getSelectedLevel()),
+        {
+          forceRestart:
+            nextState === GAME_STATES.LEVEL_COMPLETE ||
+            nextState === GAME_STATES.GAME_OVER,
+        }
+      );
+
       this.emit('stateChange', {
         prev,
         next: nextState,
@@ -834,6 +784,15 @@
       this.obstacleManager.loadLevel(CONFIG.levels[idx]);
       this.currentManager.loadLevel(CONFIG.levels[idx]);
       this.renderer.setLevel(CONFIG.levels[idx]);
+      if (
+        this.state === GAME_STATES.READY ||
+        this.state === GAME_STATES.PLAYING ||
+        this.state === GAME_STATES.PAUSED
+      ) {
+        this.audio.setMusicTrack(
+          this.audio.resolveTrackForState(this.state, CONFIG.levels[idx])
+        );
+      }
       return true;
     }
 
@@ -981,6 +940,8 @@
         this.renderer.triggerVictoryCelebration();
       }
 
+      this.audio.stopGameplaySfx();
+      this.audio.playSfx('victory');
       this.setState(GAME_STATES.LEVEL_COMPLETE);
       return this.lastCompletion;
     }
@@ -1093,10 +1054,16 @@
     }
 
     updateSettings(partial) {
-      this.saveData.settings = {
+      const merged = {
         ...this.saveData.settings,
         ...partial,
       };
+      if (partial && partial.musicVolume !== undefined && partial.ambientVolume === undefined) {
+        merged.ambientVolume = partial.musicVolume;
+      } else if (partial && partial.ambientVolume !== undefined && partial.musicVolume === undefined) {
+        merged.musicVolume = partial.ambientVolume;
+      }
+      this.saveData.settings = merged;
       this.audio.syncVolumes(this.saveData.settings);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
       this.persistSaveData();
@@ -1106,7 +1073,10 @@
     resetSettingsToDefaults() {
       this.updateSettings({
         enabled: CONFIG.audio.enabledByDefault,
+        musicEnabled: CONFIG.audio.musicEnabledByDefault,
+        sfxEnabled: CONFIG.audio.sfxEnabledByDefault,
         masterVolume: CONFIG.audio.defaultMasterVolume,
+        musicVolume: CONFIG.audio.defaultMusicVolume,
         ambientVolume: CONFIG.audio.defaultAmbientVolume,
         sfxVolume: CONFIG.audio.defaultSfxVolume,
         snowDensity: this.prefersReducedMotion() ? 'light' : 'full',

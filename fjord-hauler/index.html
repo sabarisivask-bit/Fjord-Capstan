@@ -102,7 +102,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 14 · Victory &amp; Game Over</span>
+          <span class="footer-meta">Phase 15 · Audio &amp; Music</span>
         </footer>
       </section>
     </main>
@@ -575,22 +575,38 @@
           <div class="setting-row">
             <div>
               <label for="setting-sound-enabled" class="setting-label">Master Audio</label>
-              <p class="setting-desc">Enable ambient Arctic wind and interface cues</p>
+              <p class="setting-desc">Master sound toggle (mute or unmute all music &amp; effects)</p>
             </div>
             <input id="setting-sound-enabled" type="checkbox" class="toggle-switch" checked />
           </div>
 
-          <div class="setting-row setting-row--stack">
-            <div class="setting-label-row">
-              <label for="setting-ambient-volume" class="setting-label">Ambient Wind &amp; Fjord</label>
-              <span id="setting-ambient-value" class="setting-val tabular-nums">45%</span>
+          <div class="setting-row">
+            <div>
+              <label for="setting-music-enabled" class="setting-label">Background Music</label>
+              <p class="setting-desc">Enable Arctic fjord soundtrack &amp; atmospheric cues</p>
             </div>
-            <input id="setting-ambient-volume" type="range" min="0" max="100" value="45" class="range-slider" />
+            <input id="setting-music-enabled" type="checkbox" class="toggle-switch" checked />
           </div>
 
           <div class="setting-row setting-row--stack">
             <div class="setting-label-row">
-              <label for="setting-sfx-volume" class="setting-label">Interface &amp; Effects</label>
+              <label for="setting-music-volume" class="setting-label">Music Volume</label>
+              <span id="setting-music-value" class="setting-val tabular-nums">45%</span>
+            </div>
+            <input id="setting-music-volume" type="range" min="0" max="100" value="45" class="range-slider" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="setting-sfx-enabled" class="setting-label">Sound Effects</label>
+              <p class="setting-desc">Enable vessel, chain, capstan, and interface effects</p>
+            </div>
+            <input id="setting-sfx-enabled" type="checkbox" class="toggle-switch" checked />
+          </div>
+
+          <div class="setting-row setting-row--stack">
+            <div class="setting-label-row">
+              <label for="setting-sfx-volume" class="setting-label">Sound Effects Volume</label>
               <span id="setting-sfx-value" class="setting-val tabular-nums">70%</span>
             </div>
             <input id="setting-sfx-volume" type="range" min="0" max="100" value="70" class="range-slider" />
@@ -628,6 +644,7 @@
   </div>
 
   <script defer src="js/config.js"></script>
+  <script defer src="js/audio.js"></script>
   <script defer src="js/barge.js"></script>
   <script defer src="js/capstan.js"></script>
   <script defer src="js/chain.js"></script>

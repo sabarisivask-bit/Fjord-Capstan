@@ -31,8 +31,8 @@
     game: Object.freeze({
       title: 'FJORD HAULER',
       subtitle: 'MASTER THE FROZEN CHANNELS',
-      version: '0.14.0',
-      phase: 'Phase 14 — Victory, Failure & Game Over System',
+      version: '0.15.0',
+      phase: 'Phase 15 — Audio, Sound Effects & Music System',
       storageKey: 'fjord_hauler_save_v1',
     }),
 
@@ -256,9 +256,22 @@
 
     audio: Object.freeze({
       enabledByDefault: true,
+      musicEnabledByDefault: true,
+      sfxEnabledByDefault: true,
       defaultMasterVolume: 0.6,
+      defaultMusicVolume: 0.45,
       defaultAmbientVolume: 0.45,
       defaultSfxVolume: 0.7,
+      pausedMusicDuck: 0.28,
+      tracks: Object.freeze({
+        menu: 'menu',
+        gameplay: 'gameplay',
+        stormy: 'stormy',
+        maze: 'maze',
+        final: 'final',
+        victory: 'victory',
+        failure: 'failure',
+      }),
     }),
 
     levels: Object.freeze([
@@ -276,6 +289,7 @@
         iceDensity: 0.25,
         currentStrength: 0.1,
         weatherPreset: 'clear',
+        musicTrack: 'gameplay',
         baseCurrentDir: Object.freeze({ x: 0.65, y: 0.76 }),
         currentZones: Object.freeze([
           Object.freeze({
@@ -339,7 +353,7 @@
           Object.freeze({ id: 'ch1-cp-3', code: 'CP-03', name: 'South Basin Berth', nx: 0.38, ny: 0.74, radius: 56 }),
         ]),
         icebergs: Object.freeze([
-          Object.freeze({ id: 'ch1-ice-1', size: 'small', nx: 0.56, ny: 0.18, variant: 0 }),
+          Object.freeze({ id: 'ch1-ice-1', size: 'small', nx: 0.68, ny: 0.20, variant: 0 }),
           Object.freeze({ id: 'ch1-ice-2', size: 'small', nx: 0.23, ny: 0.56, variant: 1 }),
           Object.freeze({ id: 'ch1-ice-3', size: 'small', nx: 0.76, ny: 0.72, variant: 2 }),
         ]),
@@ -358,6 +372,7 @@
         iceDensity: 0.42,
         currentStrength: 0.22,
         weatherPreset: 'light_snow',
+        musicTrack: 'gameplay',
         baseCurrentDir: Object.freeze({ x: 0.48, y: 0.88 }),
         currentZones: Object.freeze([
           Object.freeze({
@@ -453,6 +468,7 @@
         iceDensity: 0.58,
         currentStrength: 0.36,
         weatherPreset: 'storm',
+        musicTrack: 'stormy',
         baseCurrentDir: Object.freeze({ x: 0.72, y: 0.69 }),
         currentZones: Object.freeze([
           Object.freeze({
@@ -563,6 +579,7 @@
         iceDensity: 0.74,
         currentStrength: 0.52,
         weatherPreset: 'fog',
+        musicTrack: 'maze',
         baseCurrentDir: Object.freeze({ x: 0.35, y: 0.94 }),
         currentZones: Object.freeze([
           Object.freeze({
@@ -675,6 +692,7 @@
         iceDensity: 0.9,
         currentStrength: 0.68,
         weatherPreset: 'arctic_gale',
+        musicTrack: 'final',
         baseCurrentDir: Object.freeze({ x: 0.58, y: 0.81 }),
         currentZones: Object.freeze([
           Object.freeze({

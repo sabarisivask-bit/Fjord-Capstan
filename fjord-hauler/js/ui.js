@@ -302,8 +302,10 @@
         touchHelmControls: document.getElementById('touch-helm-controls'),
 
         settingSoundEnabled: document.getElementById('setting-sound-enabled'),
-        settingAmbientVolume: document.getElementById('setting-ambient-volume'),
-        settingAmbientValue: document.getElementById('setting-ambient-value'),
+        settingMusicEnabled: document.getElementById('setting-music-enabled'),
+        settingMusicVolume: document.getElementById('setting-music-volume'),
+        settingMusicValue: document.getElementById('setting-music-value'),
+        settingSfxEnabled: document.getElementById('setting-sfx-enabled'),
         settingSfxVolume: document.getElementById('setting-sfx-volume'),
         settingSfxValue: document.getElementById('setting-sfx-value'),
         settingSnowDensity: document.getElementById('setting-snow-density'),
@@ -339,6 +341,12 @@
     }
 
     bindActionDelegation() {
+      const unlockOnce = () => {
+        this.engine.audio.unlock();
+      };
+      document.addEventListener('pointerdown', unlockOnce, { passive: true });
+      document.addEventListener('keydown', unlockOnce, { passive: true });
+
       document.addEventListener('click', (event) => {
         // Unlock Web Audio cleanly on first click anywhere
         this.engine.audio.unlock();
@@ -384,7 +392,7 @@
           break;
 
         case 'level-select':
-          this.engine.audio.playUiCue('click');
+          this.engine.audio.playSfx('menu_nav');
           this.navigateTo(GAME_STATES.LEVEL_SELECT);
           break;
 
@@ -392,7 +400,7 @@
           const levelId = Number(trigger.getAttribute('data-level-id'));
           this.closeModal();
           if (this.engine.launchLevel(levelId, GAME_STATES.LEVEL_SELECT)) {
-            this.engine.audio.playUiCue('confirm');
+            this.engine.audio.playSfx('level_select');
           } else {
             this.handleLockedLevelFeedback(levelId, trigger);
           }
@@ -465,10 +473,7 @@
           break;
 
         case 'complete-level': {
-          const summary = this.engine.completeCurrentLevel();
-          if (summary) {
-            this.engine.audio.playUiCue('complete');
-          }
+          this.engine.completeCurrentLevel();
           break;
         }
 
@@ -526,29 +531,58 @@
     bindSettingsControls() {
       const {
         settingSoundEnabled,
-        settingAmbientVolume,
+        settingMusicEnabled,
+        settingMusicVolume,
+        settingSfxEnabled,
         settingSfxVolume,
         settingSnowDensity,
       } = this.dom;
 
-      settingSoundEnabled.addEventListener('change', (e) => {
-        this.engine.updateSettings({ enabled: e.target.checked });
-      });
+      if (settingSoundEnabled) {
+        settingSoundEnabled.addEventListener('change', (e) => {
+          this.engine.updateSettings({ enabled: e.target.checked });
+          if (e.target.checked) {
+            this.engine.audio.playSfx('confirm');
+          }
+        });
+      }
 
-      settingAmbientVolume.addEventListener('input', (e) => {
-        const value = Number(e.target.value) / 100;
-        this.engine.updateSettings({ ambientVolume: value });
-      });
+      if (settingMusicEnabled) {
+        settingMusicEnabled.addEventListener('change', (e) => {
+          this.engine.updateSettings({ musicEnabled: e.target.checked });
+          this.engine.audio.playSfx('click');
+        });
+      }
 
-      settingSfxVolume.addEventListener('input', (e) => {
-        const value = Number(e.target.value) / 100;
-        this.engine.updateSettings({ sfxVolume: value });
-      });
+      if (settingMusicVolume) {
+        settingMusicVolume.addEventListener('input', (e) => {
+          const value = Number(e.target.value) / 100;
+          this.engine.updateSettings({ musicVolume: value, ambientVolume: value });
+        });
+      }
 
-      settingSnowDensity.addEventListener('change', (e) => {
-        this.engine.updateSettings({ snowDensity: e.target.value });
-        this.engine.audio.playUiCue('click');
-      });
+      if (settingSfxEnabled) {
+        settingSfxEnabled.addEventListener('change', (e) => {
+          this.engine.updateSettings({ sfxEnabled: e.target.checked });
+          if (e.target.checked) {
+            this.engine.audio.playSfx('confirm');
+          }
+        });
+      }
+
+      if (settingSfxVolume) {
+        settingSfxVolume.addEventListener('input', (e) => {
+          const value = Number(e.target.value) / 100;
+          this.engine.updateSettings({ sfxVolume: value });
+        });
+      }
+
+      if (settingSnowDensity) {
+        settingSnowDensity.addEventListener('change', (e) => {
+          this.engine.updateSettings({ snowDensity: e.target.value });
+          this.engine.audio.playSfx('click');
+        });
+      }
     }
 
     bindKeyboardShortcuts() {
@@ -742,7 +776,6 @@
             );
           }
         }
-        this.engine.audio.playUiCue('confirm');
       } else if (evt.type === 'combo_reset') {
         const reasonMap = {
           unsafe_tension: 'Chain tension exceeded safe limit',
@@ -1246,7 +1279,7 @@
             'High Tension Warning',
             `Chain load at ${pct}% — ease throttle or release haul`,
             'warning',
-            { key: 'high_tension', cooldownMs: 3500, soundCue: 'locked' }
+            { key: 'high_tension', cooldownMs: 3500, soundCue: 'tension_warning' }
           );
         }
         this.wasHighTension = isHighTensionNow;
@@ -1411,17 +1444,39 @@
         }
       });
 
-      this.dom.settingSoundEnabled.checked = settings.enabled;
-      const ambientPct = Math.round(settings.ambientVolume * 100);
-      const sfxPct = Math.round(settings.sfxVolume * 100);
+      if (this.dom.settingSoundEnabled) {
+        this.dom.settingSoundEnabled.checked = settings.enabled;
+      }
+      if (this.dom.settingMusicEnabled) {
+        this.dom.settingMusicEnabled.checked = settings.musicEnabled !== false;
+      }
+      if (this.dom.settingSfxEnabled) {
+        this.dom.settingSfxEnabled.checked = settings.sfxEnabled !== false;
+      }
 
-      this.dom.settingAmbientVolume.value = String(ambientPct);
-      this.dom.settingAmbientValue.textContent = `${ambientPct}%`;
+      const musicVol = Number.isFinite(Number(settings.musicVolume))
+        ? Number(settings.musicVolume)
+        : Number(settings.ambientVolume || 0);
+      const musicPct = Math.round(musicVol * 100);
+      const sfxPct = Math.round((settings.sfxVolume ?? 0.7) * 100);
 
-      this.dom.settingSfxVolume.value = String(sfxPct);
-      this.dom.settingSfxValue.textContent = `${sfxPct}%`;
+      if (this.dom.settingMusicVolume) {
+        this.dom.settingMusicVolume.value = String(musicPct);
+      }
+      if (this.dom.settingMusicValue) {
+        this.dom.settingMusicValue.textContent = `${musicPct}%`;
+      }
 
-      this.dom.settingSnowDensity.value = settings.snowDensity;
+      if (this.dom.settingSfxVolume) {
+        this.dom.settingSfxVolume.value = String(sfxPct);
+      }
+      if (this.dom.settingSfxValue) {
+        this.dom.settingSfxValue.textContent = `${sfxPct}%`;
+      }
+
+      if (this.dom.settingSnowDensity) {
+        this.dom.settingSnowDensity.value = settings.snowDensity;
+      }
     }
 
     renderLevelCards() {
