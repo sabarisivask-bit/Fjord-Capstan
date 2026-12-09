@@ -77,6 +77,7 @@
       this.segmentPeakTension = 0;
       this.streakIdleTimer = 0;
       this.unsafeCooldown = false;
+      this.finalizedScoreApplied = false;
     }
 
     loadLevel(level) {
@@ -105,6 +106,7 @@
       this.segmentPeakTension = 0;
       this.streakIdleTimer = 0;
       this.unsafeCooldown = false;
+      this.finalizedScoreApplied = false;
     }
 
     computeMultiplier(combo) {
@@ -312,6 +314,10 @@
     }
 
     finalizeLevelScore(remainingSeconds) {
+      if (this.finalizedScoreApplied) {
+        return this.score;
+      }
+      this.finalizedScoreApplied = true;
       const deliveryBonus = CONFIG.score.baseDeliveryPoints;
       const timeBonusPoints = Math.round(
         Math.max(0, remainingSeconds) * CONFIG.score.timeBonusPerSecond

@@ -92,6 +92,8 @@
       this.rafId = null;
       this.lastTimestamp = 0;
       this.resizeObserver = null;
+      this._started = false;
+      this._onResizeBound = null;
     }
 
     /**
@@ -265,20 +267,24 @@
      * Initialize canvas sizing and start the animation loop.
      */
     start() {
+      if (this._started) return;
+      this._started = true;
+
       this.handleResize();
-      const onResize = () => this.handleResize();
+      this._onResizeBound = () => this.handleResize();
       if ('ResizeObserver' in global && this.canvas.parentElement) {
-        this.resizeObserver = new ResizeObserver(onResize);
+        this.resizeObserver = new ResizeObserver(this._onResizeBound);
         this.resizeObserver.observe(this.canvas.parentElement);
       }
-      global.addEventListener('resize', onResize);
-      global.addEventListener('orientationchange', onResize);
+      global.addEventListener('resize', this._onResizeBound);
+      global.addEventListener('orientationchange', this._onResizeBound);
       if (global.visualViewport) {
-        global.visualViewport.addEventListener('resize', onResize);
+        global.visualViewport.addEventListener('resize', this._onResizeBound);
       }
 
       this.lastTimestamp = performance.now();
       const tick = (now) => {
+        if (!this._started) return;
         const rawDt = (now - this.lastTimestamp) / 1000;
         this.lastTimestamp = now;
         const dt = clamp(rawDt, 0, CONFIG.canvas.maxDeltaSeconds);
@@ -300,6 +306,29 @@
       this.emit('stateChange', { prev: null, next: this.state, level: this.getSelectedLevel() });
       this.emit('settingsChange', this.getSettings());
       this.emit('progressChange', this.getProgress());
+    }
+
+    stop() {
+      this._started = false;
+      if (this.rafId !== null) {
+        global.cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+        this.resizeObserver = null;
+      }
+      if (this._onResizeBound) {
+        global.removeEventListener('resize', this._onResizeBound);
+        global.removeEventListener('orientationchange', this._onResizeBound);
+        if (global.visualViewport) {
+          global.visualViewport.removeEventListener('resize', this._onResizeBound);
+        }
+        this._onResizeBound = null;
+      }
+      if (this.audio && typeof this.audio.cleanup === 'function') {
+        this.audio.cleanup();
+      }
     }
 
     handleResize() {
@@ -349,6 +378,7 @@
           this.rigManager,
           activeLevel
         );
+        this.chainManager.syncEndpoints(this.barge);
         if (collisionEvent) {
           const penaltyResult = this.progression.applyObstaclePenalty(
             collisionEvent.scorePenalty,

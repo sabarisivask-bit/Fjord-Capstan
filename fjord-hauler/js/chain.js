@@ -307,6 +307,21 @@
     }
 
     /**
+     * Re-pin chain terminal nodes to updated barge hitch coordinates after obstacle pushout.
+     */
+    syncEndpoints(bargeController) {
+      if (!this.chains.length || !bargeController) return;
+      for (let i = 0; i < this.chains.length; i += 1) {
+        const chain = this.chains[i];
+        if (!chain || !chain.nodes || chain.nodes.length < 2) continue;
+        const pt = bargeController.getAttachmentPoint(chain.attachEnd);
+        const last = chain.nodes[chain.nodes.length - 1];
+        last.x = pt.x;
+        last.y = pt.y;
+      }
+    }
+
+    /**
      * Update all connected chains, apply controlled hauling pull when requested,
      * and gently prevent unrealistic infinite stretching.
      */

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fjord Hauler — Automated Core Logic Tests</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #071827;
+      color: #eaf8fc;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      letter-spacing: 0.04em;
+    }
+    .meta {
+      margin: 0 0 16px;
+      color: #79cfe5;
+      font-size: 0.9rem;
+    }
+    pre {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(4, 16, 27, 0.85);
+      border: 1px solid rgba(121, 207, 229, 0.28);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>FJORD HAULER — Automated Core Test Suite</h1>
+  <p class="meta">Validates level configuration, scoring math, timer rules, progression/unlocks, save-data sanitization, and state transitions without altering existing saves.</p>
+  <canvas id="test-canvas" width="1280" height="720" hidden></canvas>
+  <pre id="unit-results">RUNNING</pre>
+
+  <script defer src="js/config.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/vfx.js"></script>
+  <script defer src="js/barge.js"></script>
+  <script defer src="js/capstan.js"></script>
+  <script defer src="js/chain.js"></script>
+  <script defer src="js/progression.js"></script>
+  <script defer src="js/obstacles.js"></script>
+  <script defer src="js/currents.js"></script>
+  <script defer src="js/weather.js"></script>
+  <script defer src="js/environment.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/game.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const resultsEl = document.getElementById('unit-results');
+      const canvas = document.getElementById('test-canvas');
+      const { CONFIG, GAME_STATES, GameEngine, HaulProgressionManager } = window.FjordHauler;
+      const storageKey = CONFIG.game.storageKey;
+      const backupRaw = window.localStorage.getItem(storageKey);
+
+      const logs = [];
+      let failures = 0;
+
+      function assert(condition, label) {
+        if (condition) {
+          logs.push('PASS: ' + label);
+        } else {
+          failures += 1;
+          logs.push('FAIL: ' + label);
+        }
+      }
+
+      try {
+        window.localStorage.removeItem(storageKey);
+
+        // 1. Level configuration verification across all 5 levels
+        assert(CONFIG.levels.length === 5, 'Level config defines exactly 5 levels');
+        for (let i = 0; i < CONFIG.levels.length; i += 1) {
+          const lvl = CONFIG.levels[i];
+          assert(
+            lvl.id === i + 1 &&
+              Boolean(lvl.musicTrack) &&
+              Boolean(CONFIG.weatherPresets[lvl.weatherPreset]) &&
+              lvl.rigs.length >= 3 &&
+              lvl.checkpoints.length >= 3 &&
+              lvl.icebergs.length >= 3,
+            `Level ${lvl.id} (${lvl.name}) has complete music, weather, rig, checkpoint, and obstacle config`
+          );
+          if (i > 0) {
+            assert(
+              lvl.currentStrength > CONFIG.levels[i - 1].currentStrength,
+              `Level ${lvl.id} currentStrength (${lvl.currentStrength}) exceeds Level ${i}`
+            );
+          }
+        }
+
+        // 2. Scoring & combo calculation verification
+        const prog = new HaulProgressionManager();
+        prog.loadLevel(CONFIG.levels[0]);
+        assert(prog.computeMultiplier(0) === 1 && prog.computeMultiplier(2) === 1.5 && prog.computeMultiplier(20) === CONFIG.combo.maxMultiplier, 'Combo multiplier scales linearly and caps at maxMultiplier');
+
+        const cpEvent = prog.completeActiveCheckpoint(prog.checkpoints[0], CONFIG.levels[0]);
+        assert(cpEvent && cpEvent.comboCount === 1 && cpEvent.pointsEarned >= CONFIG.levels[0].checkpointReward, 'Completing active checkpoint computes base, safety, efficiency, and combo points');
+        const duplicateCp = prog.completeActiveCheckpoint(prog.checkpoints[0], CONFIG.levels[0]);
+        assert(duplicateCp === null && prog.score === cpEvent.pointsEarned, 'Duplicate completion of already-cleared checkpoint returns null');
+
+        const fin1 = prog.finalizeLevelScore(40);
+        const fin2 = prog.finalizeLevelScore(40);
+        assert(fin1 > cpEvent.pointsEarned && fin2 === fin1, 'finalizeLevelScore applies delivery + remaining time bonus exactly once');
+
+        // 3. Engine lifecycle, timer, pause freeze & duplicate start guard
+        const engine = new GameEngine(canvas);
+        engine.start();
+        const firstRaf = engine.rafId;
+        engine.start();
+        assert(engine._started === true && engine.rafId === firstRaf, 'Duplicate engine.start() is safely ignored');
+
+        assert(engine.launchLevel(2) === false && engine.state === GAME_STATES.MENU, 'Locked level cannot launch before completion');
+        assert(engine.launchLevel(1) === true && engine.state === GAME_STATES.READY, 'Level 1 launches into READY briefing cleanly');
+
+        engine.setState(GAME_STATES.PLAYING);
+        const t0 = engine.timerRemaining;
+        engine.update(1.0);
+        assert(Math.abs(engine.timerRemaining - (t0 - 1.0)) < 0.001, 'Timer decrements accurately while PLAYING');
+        engine.setState(GAME_STATES.PAUSED);
+        engine.update(1.0);
+        assert(Math.abs(engine.timerRemaining - (t0 - 1.0)) < 0.001, 'Timer freezes accurately while PAUSED');
+
+        engine.setState(GAME_STATES.PLAYING);
+        engine.timerRemaining = CONFIG.timer.warningThresholdSeconds - 1;
+        assert(engine.getTimerWarningState() === 'warning', 'Timer warning threshold triggers cleanly');
+        engine.timerRemaining = CONFIG.timer.criticalThresholdSeconds - 1;
+        assert(engine.getTimerWarningState() === 'critical', 'Timer critical threshold triggers cleanly');
+        engine.timerRemaining = 0.02;
+        engine.update(0.05);
+        assert(engine.state === GAME_STATES.GAME_OVER && engine.setState(GAME_STATES.PLAYING) === false, 'Timer expiration enters GAME_OVER and blocks direct resume without READY');
+
+        // 4. Progression & unlocking verification across Levels 1-5
+        for (let id = 1; id <= 5; id += 1) {
+          engine.launchLevel(id);
+          engine.setState(GAME_STATES.PLAYING);
+          const comp = engine.completeLevel(id, 1500 + id * 100);
+          assert(comp && comp.score === 1500 + id * 100 && engine.isLevelCompleted(id), `Level ${id} completion records score and completion state`);
+          if (id < 5) {
+            assert(engine.isLevelUnlocked(id + 1), `Level ${id} completion unlocks Level ${id + 1}`);
+          } else {
+            assert(engine.isGameCompleted() === true, 'Level 5 completion marks entire expedition complete');
+          }
+        }
+
+        // 5. Save-data persistence, corruption recovery & reset verification
+        const saved = engine.loadSaveData();
+        assert(saved.completedLevelIds.length === 5 && saved.bestScores[5] === 2000 && saved.gameCompleted === true, 'Saved unlocks, completions, and best scores load cleanly');
+
+        window.localStorage.setItem(storageKey, '{corrupt');
+        const corruptRecovered = engine.loadSaveData();
+        assert(corruptRecovered.unlockedLevelIds.length === 1 && corruptRecovered.completedLevelIds.length === 0, 'Corrupted localStorage JSON recovers cleanly to safe defaults');
+
+        window.localStorage.setItem(storageKey, JSON.stringify({
+          unlockedLevelIds: ['bad', 42],
+          bestScores: { 1: -50, 2: 'NaN', 99: 500 },
+          settings: { musicVolume: 99, sfxVolume: -3, snowDensity: 'bogus' },
+        }));
+        const sanitized = engine.loadSaveData();
+        assert(
+          sanitized.unlockedLevelIds.length === 1 &&
+            Object.keys(sanitized.bestScores).length === 0 &&
+            sanitized.settings.musicVolume === 1 &&
+            sanitized.settings.sfxVolume === 0 &&
+            ['full', 'light', 'off'].includes(sanitized.settings.snowDensity),
+          'Invalid fields, out-of-range volumes, and invalid snowDensity sanitize safely'
+        );
+
+        engine.resetProgress();
+        assert(engine.isLevelUnlocked(2) === false && engine.isGameCompleted() === false && engine.getProgress().completedLevelIds.length === 0, 'resetProgress clears campaign progress cleanly');
+
+        engine.stop();
+        assert(engine._started === false && engine.rafId === null, 'engine.stop() cancels animation loop and listeners cleanly');
+      } catch (err) {
+        failures += 1;
+        logs.push('FAIL: Unexpected exception - ' + (err && err.stack ? err.stack : String(err)));
+      } finally {
+        if (backupRaw !== null) {
+          window.localStorage.setItem(storageKey, backupRaw);
+        } else {
+          window.localStorage.removeItem(storageKey);
+        }
+      }
+
+      resultsEl.textContent = (failures === 0 ? 'ALL_PASSED' : 'FAILED_' + failures) + ` (${logs.length} checks)\n` + logs.join('\n');
+    });
+  </script>
+</body>
+</html>

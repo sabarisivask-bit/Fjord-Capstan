@@ -30,6 +30,7 @@
     buildStateFromLevel(level) {
       const lvl = level || CONFIG.levels[0];
       const env = lvl.environment || CONFIG.levels[0].environment;
+      const fogPrefix = (env.fogColor || 'rgba(182, 224, 238, 1)').replace(', 1)', '');
       const preset =
         (lvl.weatherPreset && CONFIG.weatherPresets && CONFIG.weatherPresets[lvl.weatherPreset]) ||
         CONFIG.weatherPresets.clear;
@@ -41,6 +42,7 @@
         snowSpeedScale: preset.snowSpeedScale,
         windForce: preset.windForce,
         fogOpacity: clamp(env.fogOpacity * preset.fogScale, 0.04, 0.62),
+        fogPrefix,
         cloudAlpha: clamp(env.cloudAlpha * (preset.cloudScale || 1), 0, 0.72),
         visibilityDim: env.visibilityDim || 0,
         waveAmplitude: env.waveAmplitude || 1,
@@ -68,6 +70,7 @@
         // Discrete flags update at transition start; continuous parameters lerp smoothly
         this.current.presetId = nextTarget.presetId;
         this.current.label = nextTarget.label;
+        this.current.fogPrefix = nextTarget.fogPrefix;
         this.current.rainEnabled = nextTarget.rainEnabled;
         this.current.stormClouds = nextTarget.stormClouds;
       }
@@ -125,7 +128,8 @@
           bandW * 0.52
         );
         const alpha = (opacity - 0.1) * (0.28 - i * 0.04);
-        grad.addColorStop(0, env.fogColor.replace(', 1)', `, ${clamp(alpha, 0, 0.24).toFixed(3)})`));
+        const fogPrefix = this.current.fogPrefix || 'rgba(182, 224, 238';
+        grad.addColorStop(0, `${fogPrefix}, ${clamp(alpha, 0, 0.24).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(182, 224, 238, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(xOffset, yBand - 42, bandW, 84);
