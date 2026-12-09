@@ -2420,6 +2420,81 @@ kbd {
   }
 }
 
+/* ==========================================================================
+   Phase 16: Polished UI Motion, Card Entrance, HUD Pop & Accessibility
+   ========================================================================== */
+
+.menu-panel,
+.briefing-panel,
+.modal-panel,
+.pause-panel {
+  animation: modalRiseIn 280ms var(--ease-out) both;
+}
+
+.wide-panel {
+  animation: modalRiseIn 260ms var(--ease-out) both;
+}
+
+#level-cards-grid .level-card {
+  animation: modalRiseIn 300ms var(--ease-out) both;
+}
+
+#level-cards-grid .level-card:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+#level-cards-grid .level-card:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+#level-cards-grid .level-card:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+#level-cards-grid .level-card:nth-child(5) {
+  animation-delay: 160ms;
+}
+
+.level-card--unlocked:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+.btn {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
+.hud-score-readout.is-score-pop {
+  animation: scorePopFlash 360ms var(--ease-out);
+}
+
+.results-panel[data-new-best="true"] .new-best-pill {
+  box-shadow: 0 0 12px rgba(94, 228, 207, 0.45);
+  animation: starPop 420ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes scorePopFlash {
+  0% {
+    transform: scale(1);
+    color: var(--ice-white);
+  }
+  45% {
+    transform: scale(1.1);
+    color: #8bf0df;
+  }
+  100% {
+    transform: scale(1);
+    color: var(--ice-white);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

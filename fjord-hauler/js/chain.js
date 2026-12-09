@@ -505,6 +505,7 @@
 
       // 3. Draw individual alternating metallic chain links along segments
       const jitterAmp = chain.isCritical ? 0.9 * scale : 0;
+      const sheenPos = ((elapsed * (chain.isHauling ? 14 : 6)) % screenNodes.length);
 
       for (let i = 0; i < screenNodes.length - 1; i += 1) {
         const p1 = screenNodes[i];
@@ -517,6 +518,7 @@
         const linkLen = Math.max(6 * scale, segLen * 0.95);
         const isFlatLink = i % 2 === 0;
         const linkWidth = (isFlatLink ? 4.4 : 2.5) * scale;
+        const isGleaming = Math.abs(i - sheenPos) < 1.2;
 
         ctx.save();
         ctx.translate(mx, my);
@@ -530,15 +532,15 @@
         ctx.stroke();
 
         // Metallic link body
-        ctx.strokeStyle = bodyColor;
+        ctx.strokeStyle = isGleaming && !chain.isCritical ? '#EAF8FC' : bodyColor;
         ctx.lineWidth = (isFlatLink ? 1.7 : 1.5) * scale;
         ctx.beginPath();
         ctx.ellipse(0, 0, linkLen * 0.46, linkWidth * 0.5, 0, 0, Math.PI * 2);
         ctx.stroke();
 
         // Specular metallic highlight on upper edge
-        ctx.strokeStyle = highlightColor;
-        ctx.lineWidth = 0.9 * scale;
+        ctx.strokeStyle = isGleaming ? '#FFFFFF' : highlightColor;
+        ctx.lineWidth = (isGleaming ? 1.25 : 0.9) * scale;
         ctx.beginPath();
         ctx.arc(0, -linkWidth * 0.12, linkLen * 0.28, Math.PI * 1.1, Math.PI * 1.9);
         ctx.stroke();

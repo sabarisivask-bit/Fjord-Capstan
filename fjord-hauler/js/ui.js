@@ -317,6 +317,7 @@
       this.eventBannerTimer = null;
       this.timeBonusTimer = null;
       this.lastComboCount = 0;
+      this.lastScoreValue = 0;
       this.wasHighTension = false;
       this.notifications = HudNotificationManager
         ? new HudNotificationManager({
@@ -960,6 +961,7 @@
 
       if (this.dom.completePanel) {
         this.dom.completePanel.setAttribute('data-victory', String(isFinalVictory));
+        this.dom.completePanel.setAttribute('data-new-best', String(isNewBest));
       }
       if (this.dom.completeLevelName && level) {
         this.dom.completeLevelName.textContent = `LVL ${level.numberLabel} · ${level.name} · ${level.difficulty || 'Arctic'}`;
@@ -1129,6 +1131,12 @@
           this.dom.hudTimerStateTag.hidden = true;
         }
       }
+      if (snapshot.score > this.lastScoreValue && this.dom.hudScore) {
+        this.dom.hudScore.classList.remove('is-score-pop');
+        void this.dom.hudScore.offsetWidth;
+        this.dom.hudScore.classList.add('is-score-pop');
+      }
+      this.lastScoreValue = snapshot.score || 0;
       this.dom.hudScore.textContent = formatScore(snapshot.score, true);
 
       const prog = snapshot.progression;

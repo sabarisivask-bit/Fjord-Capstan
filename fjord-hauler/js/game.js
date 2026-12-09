@@ -79,12 +79,14 @@
       this.currentManager.loadLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
+      this.renderer.setReducedMotion(this.prefersReducedMotion());
       this.renderer.setLevel(this.getSelectedLevel());
       this.modalOpen = false;
       this.wasHauling = false;
       this.lastTimerAudioCueState = 'normal';
       this.moveSoundCooldown = 0;
       this.splashSoundCooldown = 0;
+      this.haulSprayCooldown = 0;
       this.timerWarningTickCooldown = 0;
 
       this.rafId = null;
@@ -391,7 +393,33 @@
           this.audio.playSfx('water_splash', {
             intensity: clamp(speedRatio, 0.3, 1),
           });
+          if (this.renderer && this.renderer.vfx) {
+            this.renderer.vfx.emitWaterSplash(
+              this.barge.x,
+              this.barge.y,
+              this.barge.angle,
+              speedRatio
+            );
+          }
           this.splashSoundCooldown = 0.72;
+        }
+
+        this.haulSprayCooldown = Math.max(0, this.haulSprayCooldown - dt);
+        if (haulingNow && this.haulSprayCooldown <= 0 && this.renderer && this.renderer.vfx) {
+          const activeRig = this.chainManager.getSnapshot().haulTargetRig;
+          if (activeRig) {
+            const hx = activeRig.x - this.barge.x;
+            const hy = activeRig.y - this.barge.y;
+            const hDist = Math.hypot(hx, hy) || 1;
+            const attach = activeRig.getAttachmentPoint();
+            this.renderer.vfx.emitHaulSpray(
+              attach.x,
+              attach.y,
+              -hx / hDist,
+              -hy / hDist
+            );
+          }
+          this.haulSprayCooldown = 0.18;
         }
 
         const progEvent = this.progression.update(
@@ -407,6 +435,13 @@
             const maxCap =
               activeLevel.timeLimitSeconds + CONFIG.timer.maxBonusOverStartSeconds;
             this.timerRemaining = Math.min(maxCap, this.timerRemaining + progEvent.timeBonus);
+            if (this.renderer && this.renderer.vfx && progEvent.checkpoint) {
+              this.renderer.vfx.emitCheckpointBurst(
+                progEvent.checkpoint.x,
+                progEvent.checkpoint.y,
+                progEvent.comboCount || 0
+              );
+            }
             if (!progEvent.allCompleted) {
               this.audio.playSfx('checkpoint');
               if (progEvent.comboCount > 1) {
@@ -563,6 +598,10 @@
       const connectResult = this.chainManager.connect(nearestRig, this.barge);
       if (connectResult.success) {
         this.rigManager.selectedRig = nearestRig;
+        if (this.renderer && this.renderer.vfx) {
+          const attach = nearestRig.getAttachmentPoint();
+          this.renderer.vfx.emitChainAction(attach.x, attach.y, true);
+        }
         this.audio.playSfx('capstan_activate');
         this.audio.playSfx('chain_connect');
         this.emit('hudUpdate', this.getHudSnapshot());
@@ -587,6 +626,13 @@
       const res = this.chainManager.disconnect(rigId);
       if (res.success) {
         this.rigManager.selectedRig = this.rigManager.findAnyActiveRig();
+        if (res.rig) {
+          res.rig.disconnectionPulse = 1;
+          if (this.renderer && this.renderer.vfx) {
+            const attach = res.rig.getAttachmentPoint();
+            this.renderer.vfx.emitChainAction(attach.x, attach.y, false);
+          }
+        }
         const comboEvent = this.progression.onChainDisconnected();
         if (comboEvent) {
           this.emit('progressionEvent', comboEvent);
@@ -685,15 +731,24 @@
         if (this.renderer && this.renderer.clearCelebrationParticles) {
           this.renderer.clearCelebrationParticles();
         }
+        if (this.renderer && this.renderer.vfx) {
+          this.renderer.vfx.clearWorldEffects();
+        }
       } else if (nextState === GAME_STATES.MENU) {
         this.navigationOrigin = GAME_STATES.MENU;
         this.chainManager.clearAll();
         if (this.renderer && this.renderer.clearCelebrationParticles) {
           this.renderer.clearCelebrationParticles();
         }
+        if (this.renderer && this.renderer.vfx) {
+          this.renderer.vfx.clearWorldEffects();
+        }
       } else if (nextState === GAME_STATES.LEVEL_SELECT) {
         if (this.renderer && this.renderer.clearCelebrationParticles) {
           this.renderer.clearCelebrationParticles();
+        }
+        if (this.renderer && this.renderer.vfx) {
+          this.renderer.vfx.clearWorldEffects();
         }
       } else if (
         nextState === GAME_STATES.LEVEL_COMPLETE ||
@@ -722,6 +777,7 @@
         this.timerWarningTickCooldown = 0;
         this.moveSoundCooldown = 0;
         this.splashSoundCooldown = 0;
+        this.haulSprayCooldown = 0;
       }
       this.audio.setPaused(nextState === GAME_STATES.PAUSED);
       this.audio.setMusicTrack(

@@ -68,6 +68,7 @@
       this.bobOffset = 0;
       this.ropePhase = rand() * Math.PI * 2;
       this.activationPulse = 0;
+      this.disconnectionPulse = 0;
 
       // Deterministic floating glacier platform geometry
       const vertexCount = 7;
@@ -119,6 +120,9 @@
 
       if (this.activationPulse > 0) {
         this.activationPulse = Math.max(0, this.activationPulse - dt * 2.1);
+      }
+      if (this.disconnectionPulse > 0) {
+        this.disconnectionPulse = Math.max(0, this.disconnectionPulse - dt * 2.4);
       }
     }
   }
@@ -313,7 +317,7 @@
       // 6. Central rotating capstan drum & capstan bars
       this.drawCapstanDrum(ctx, rig);
 
-      // 7. Activation ripple pulse feedback
+      // 7. Activation & disconnection ripple pulse feedback
       if (rig.activationPulse > 0.01) {
         const p = 1 - rig.activationPulse;
         const r = 34 + p * 34;
@@ -321,6 +325,15 @@
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.ellipse(0, 0, r * 1.15, r * 0.78, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (rig.disconnectionPulse > 0.01) {
+        const p = 1 - rig.disconnectionPulse;
+        const r = 28 + p * 28;
+        ctx.strokeStyle = `rgba(246, 174, 85, ${(rig.disconnectionPulse * 0.72).toFixed(3)})`;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.12, r * 0.75, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -541,12 +554,23 @@
       ctx.arc(0, 0, 9, 0, Math.PI * 2);
       ctx.fill();
 
-      // Rope wraps around drum waist
+      // Rope wraps around drum waist + rotating mechanical pawl notches
       ctx.strokeStyle = CONFIG.capstan.ropeColor;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(0, 0, 9.6, -0.4, Math.PI + 0.5);
       ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(rig.drumAngle);
+      ctx.fillStyle = rig.hauling ? '#8BF0DF' : 'rgba(234, 248, 252, 0.55)';
+      for (let d = 0; d < 3; d += 1) {
+        const notchAngle = (d * Math.PI * 2) / 3;
+        ctx.beginPath();
+        ctx.arc(Math.cos(notchAngle) * 6.2, Math.sin(notchAngle) * 6.2, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
 
       // Subtle snow dusting on crown edge + status beacon pip
       ctx.fillStyle = 'rgba(234, 248, 252, 0.62)';

@@ -125,8 +125,12 @@
       this.foregroundFloes = [];
       this.snowParticles = [];
       this.rainParticles = [];
-      this.celebrationParticles = [];
-      this.celebrationTimer = 0;
+      this.reducedMotion = false;
+      this.vfx = FjordHauler.VfxManager ? new FjordHauler.VfxManager() : null;
+      this._cachedSkyKey = '';
+      this._cachedSkyGrad = null;
+      this._cachedWaterKey = '';
+      this._cachedWaterGrad = null;
 
       this.initStaticSkyAndMountains();
       this.rebuildLevelEntities(this.currentLevel);
@@ -331,7 +335,31 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       this.camera.resize(safeW, safeH);
+      if (this.vfx) {
+        this.vfx.setQualityMode({
+          compact: safeW < 720,
+          reducedMotion: this.reducedMotion,
+          width: safeW,
+          height: safeH,
+        });
+      }
       this.rebuildWeatherParticles();
+    }
+
+    setReducedMotion(reduced) {
+      this.reducedMotion = Boolean(reduced);
+      if (this.vfx) {
+        this.vfx.setQualityMode({
+          compact: this.width < 720,
+          reducedMotion: this.reducedMotion,
+          width: this.width,
+          height: this.height,
+        });
+      }
+    }
+
+    get celebrationParticles() {
+      return this.vfx ? this.vfx.getCelebrationParticles() : [];
     }
 
     update(dt, gameState = GAME_STATES.MENU, bargeState = null) {
@@ -395,88 +423,21 @@
         if (r.x > this.width + 20) r.x = -20;
       }
 
-      if (this.celebrationParticles.length > 0) {
-        this.celebrationTimer += dt;
-        for (let i = this.celebrationParticles.length - 1; i >= 0; i -= 1) {
-          const p = this.celebrationParticles[i];
-          p.life += dt;
-          p.x += (p.vx + Math.sin(this.elapsed * 2.1 + p.phase) * 14) * dt;
-          p.y += p.vy * dt;
-          p.rotation += p.spin * dt;
-          if (p.life >= p.maxLife || p.y < -24) {
-            if (gameState === GAME_STATES.LEVEL_COMPLETE && this.celebrationTimer < 7) {
-              p.y = this.height + 10 + Math.random() * 40;
-              p.x = Math.random() * this.width;
-              p.life = 0;
-            } else {
-              this.celebrationParticles.splice(i, 1);
-            }
-          }
-        }
+      if (this.vfx) {
+        this.vfx.update(dt, gameState, env);
       }
     }
 
     triggerVictoryCelebration() {
-      this.celebrationParticles = [];
-      this.celebrationTimer = 0;
-      const w = this.width || 1280;
-      const h = this.height || 720;
-      const palette = ['#EAF8FC', '#79CFE5', '#BAE6FD', '#FDE68A', '#9AE6B4'];
-      const count = 42;
-      for (let i = 0; i < count; i += 1) {
-        this.celebrationParticles.push({
-          x: Math.random() * w,
-          y: h * (0.42 + Math.random() * 0.62),
-          vx: (Math.random() - 0.5) * 34,
-          vy: -(38 + Math.random() * 68),
-          size: 2.2 + Math.random() * 3.8,
-          rotation: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 2.4,
-          phase: Math.random() * Math.PI * 2,
-          life: 0,
-          maxLife: 2.8 + Math.random() * 2.4,
-          color: palette[i % palette.length],
-          isDiamond: i % 3 !== 0,
-        });
+      if (this.vfx) {
+        this.vfx.emitVictoryCelebration(this.width, this.height);
       }
     }
 
     clearCelebrationParticles() {
-      this.celebrationParticles = [];
-      this.celebrationTimer = 0;
-    }
-
-    drawCelebrationParticles(ctx) {
-      if (!this.celebrationParticles.length) return;
-      ctx.save();
-      for (let i = 0; i < this.celebrationParticles.length; i += 1) {
-        const p = this.celebrationParticles[i];
-        const progress = p.life / p.maxLife;
-        const alpha =
-          progress < 0.15
-            ? progress / 0.15
-            : Math.max(0, 1 - (progress - 0.15) / 0.85);
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rotation);
-        ctx.globalAlpha = alpha * 0.78;
-        ctx.fillStyle = p.color;
-        if (p.isDiamond) {
-          ctx.beginPath();
-          ctx.moveTo(0, -p.size);
-          ctx.lineTo(p.size * 0.72, 0);
-          ctx.lineTo(0, p.size);
-          ctx.lineTo(-p.size * 0.72, 0);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          ctx.beginPath();
-          ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+      if (this.vfx) {
+        this.vfx.clearCelebration();
       }
-      ctx.restore();
     }
 
     /**
@@ -548,23 +509,29 @@
 
     drawSky(ctx, width, height, horizonY, env) {
       const stops = env.skyStops;
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 16);
-      skyGrad.addColorStop(0, stops[0]);
-      skyGrad.addColorStop(0.42, stops[1]);
-      skyGrad.addColorStop(0.78, stops[2]);
-      skyGrad.addColorStop(1, stops[3]);
+      const skyKey = `${horizonY}|${stops.join(',')}`;
+      if (this._cachedSkyKey !== skyKey || !this._cachedSkyGrad) {
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 16);
+        skyGrad.addColorStop(0, stops[0]);
+        skyGrad.addColorStop(0.42, stops[1]);
+        skyGrad.addColorStop(0.78, stops[2]);
+        skyGrad.addColorStop(1, stops[3]);
+        this._cachedSkyGrad = skyGrad;
+        this._cachedSkyKey = skyKey;
+      }
 
-      ctx.fillStyle = skyGrad;
+      ctx.fillStyle = this._cachedSkyGrad;
       ctx.fillRect(0, 0, width, horizonY + 18);
 
-      // Soft horizon atmospheric glow
+      // Soft horizon atmospheric glow with gentle Arctic lighting pulse
+      const glowPulse = this.reducedMotion ? 1 : 0.88 + 0.12 * Math.sin(this.elapsed * 0.55);
       const glow = ctx.createRadialGradient(
         width * 0.52 + this.camera.getParallaxOffset(0.15),
         horizonY,
         12,
         width * 0.52 + this.camera.getParallaxOffset(0.15),
         horizonY,
-        width * 0.6
+        width * (0.58 * glowPulse)
       );
       glow.addColorStop(0, env.horizonGlow);
       glow.addColorStop(0.5, 'rgba(121, 207, 229, 0.1)');
@@ -884,6 +851,14 @@
           this.bargeSprite.renderWakeTrail(ctx, bargeState.wakeNodes, mapPoint, bargeScale);
         }
 
+        if (this.vfx) {
+          this.vfx.renderWorldEffects(
+            ctx,
+            mapPoint,
+            this.camera.unitScale * this.camera.zoom
+          );
+        }
+
         this.bargeSprite.render(ctx, {
           x: bargeX,
           y: bargeY,
@@ -905,13 +880,18 @@
 
     drawFjordWater(ctx, width, height, horizonY, env) {
       const stops = env.waterStops;
-      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
-      waterGrad.addColorStop(0, stops[0]);
-      waterGrad.addColorStop(0.24, stops[1]);
-      waterGrad.addColorStop(0.66, stops[2]);
-      waterGrad.addColorStop(1, stops[3]);
+      const waterKey = `${horizonY}|${height}|${stops.join(',')}`;
+      if (this._cachedWaterKey !== waterKey || !this._cachedWaterGrad) {
+        const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        waterGrad.addColorStop(0, stops[0]);
+        waterGrad.addColorStop(0.24, stops[1]);
+        waterGrad.addColorStop(0.66, stops[2]);
+        waterGrad.addColorStop(1, stops[3]);
+        this._cachedWaterGrad = waterGrad;
+        this._cachedWaterKey = waterKey;
+      }
 
-      ctx.fillStyle = waterGrad;
+      ctx.fillStyle = this._cachedWaterGrad;
       ctx.fillRect(0, horizonY, width, height - horizonY);
 
       // Center fjord shimmer reflection
@@ -929,14 +909,17 @@
       ctx.fillStyle = shimmer;
       ctx.fillRect(0, horizonY, width, height - horizonY);
 
-      // Animated ocean wave swells
-      const waveCount = CONFIG.environment.waveLayers;
+      // Animated ocean wave swells (scaled down on mobile/reduced-motion for steady FPS)
+      const isCompact = width < 720;
+      const waveCount = isCompact ? 10 : CONFIG.environment.waveLayers;
+      const xStep = isCompact ? 38 : 26;
       const waterH = height - horizonY;
+      const activeWaveAmp = this.weather ? this.weather.current.waveAmplitude : env.waveAmplitude;
 
       for (let i = 0; i < waveCount; i += 1) {
         const t = i / (waveCount - 1);
         const yBase = horizonY + 8 + Math.pow(t, 1.45) * (waterH - 14);
-        const amp = (1.3 + t * 3.4) * env.waveAmplitude;
+        const amp = (1.3 + t * 3.4) * activeWaveAmp;
         const speed = (0.65 + t * 0.92) * env.waveSpeed;
         const alpha = 0.055 + (1 - Math.abs(t - 0.4)) * 0.095;
 
@@ -944,10 +927,11 @@
         ctx.lineWidth = 1 + t * 1.1;
         ctx.beginPath();
 
-        for (let x = 0; x <= width; x += 26) {
-          const y =
-            yBase +
-            Math.sin(x * (0.015 - t * 0.005) + this.elapsed * speed + i) * amp;
+        for (let x = 0; x <= width; x += xStep) {
+          const swell =
+            Math.sin(x * (0.015 - t * 0.005) + this.elapsed * speed + i) * amp +
+            Math.cos(x * 0.008 - this.elapsed * speed * 0.65 + i * 0.7) * (amp * 0.3);
+          const y = yBase + swell;
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -1148,8 +1132,8 @@
         ctx.fillRect(0, 0, width, height);
       }
 
-      if (this.celebrationParticles.length > 0) {
-        this.drawCelebrationParticles(ctx);
+      if (this.vfx) {
+        this.vfx.renderScreenEffects(ctx);
       }
 
       if (

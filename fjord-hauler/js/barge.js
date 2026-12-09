@@ -23,24 +23,32 @@
       this.scale = 1;
       this.bobOffset = 0;
       this.rollAngle = 0;
+      this.smoothSteer = 0;
+      this.cargoShiftY = 0;
     }
 
     /**
-     * Compute smooth wave-synced heave and subtle hull roll.
+     * Compute smooth wave-synced heave, turn banking, and subtle cargo inertial sway.
      * @param {number} elapsed
      * @param {number} waveAmplitude
      * @param {number} waveSpeed
      * @param {number} steerInput
+     * @param {number} speedNorm
      */
-    computeMotion(elapsed, waveAmplitude = 1, waveSpeed = 1, steerInput = 0) {
+    computeMotion(elapsed, waveAmplitude = 1, waveSpeed = 1, steerInput = 0, speedNorm = 0) {
       const ampScale = 0.65 + waveAmplitude * 0.4;
       const spd = 0.8 + waveSpeed * 0.45;
+      this.smoothSteer += (steerInput - this.smoothSteer) * 0.16;
+      const lateralTurn = -this.smoothSteer * (0.45 + speedNorm * 0.9);
+      this.cargoShiftY += (lateralTurn * 1.65 - this.cargoShiftY) * 0.18;
+
       this.bobOffset = Math.sin(elapsed * spd * 1.4) * (CONFIG.bargeSprite.bobAmplitude * 0.72) * ampScale;
       this.rollAngle =
-        Math.sin(elapsed * spd * 1.05 + 0.7) * 0.025 * ampScale + steerInput * 0.045;
+        Math.sin(elapsed * spd * 1.05 + 0.7) * 0.025 * ampScale + this.smoothSteer * 0.052;
       return {
         bobOffset: this.bobOffset,
         rollAngle: this.rollAngle,
+        cargoShiftY: this.cargoShiftY,
       };
     }
 
@@ -112,14 +120,15 @@
       this.y = y;
       this.scale = scale;
 
-      const { bobOffset, rollAngle } = this.computeMotion(
+      const speedNorm = Math.min(1, speed / CONFIG.player.maxSpeed);
+
+      const { bobOffset, rollAngle, cargoShiftY } = this.computeMotion(
         elapsed,
         waveAmplitude,
         waveSpeed,
-        steerInput
+        steerInput,
+        speedNorm
       );
-
-      const speedNorm = Math.min(1, speed / CONFIG.player.maxSpeed);
 
       ctx.save();
       ctx.translate(x, y);
@@ -146,7 +155,7 @@
       }
 
       this.drawWoodenHull(ctx);
-      this.drawCargoContainers(ctx, cargoCount);
+      this.drawCargoContainers(ctx, cargoCount, cargoShiftY, elapsed);
       this.drawMetalAnchorPoints(ctx);
       this.drawRopeAttachments(ctx, elapsed);
       this.drawLanternAndLighting(ctx, elapsed, ambientDim);
@@ -322,7 +331,7 @@
       ctx.fillRect(-49, -19, 4.5, 38);
     }
 
-    drawCargoContainers(ctx, cargoCount) {
+    drawCargoContainers(ctx, cargoCount, cargoShiftY = 0, elapsed = 0) {
       const count = Math.max(1, Math.min(3, cargoCount));
       const containerL = 21;
       const containerW = 24;
@@ -333,7 +342,8 @@
       for (let i = 0; i < count; i += 1) {
         const pal = CONTAINER_PALETTES[i % CONTAINER_PALETTES.length];
         const cx = startX + i * (containerL + gap);
-        const cy = -containerW / 2;
+        const microSway = Math.sin(elapsed * 2.3 + i * 0.8) * 0.35;
+        const cy = -containerW / 2 + Math.max(-2.4, Math.min(2.4, cargoShiftY + microSway));
         this.drawSingleContainer(ctx, cx, cy, containerL, containerW, pal);
       }
     }
