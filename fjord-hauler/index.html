@@ -16,6 +16,7 @@
 
     <!-- Subtle atmospheric vignette to keep UI crisp over sky & ice highlights -->
     <div class="scene-vignette" aria-hidden="true"></div>
+    <div id="channel-transition-veil" class="channel-transition-veil" aria-hidden="true"></div>
 
     <!-- Top Utility Bar (always accessible sound toggle & quick state badge) -->
     <header class="top-utility-bar">
@@ -52,6 +53,10 @@
           <p class="eyebrow-tag">ARCTIC MARITIME EXPEDITION</p>
           <h1 id="menu-title" class="game-title">FJORD HAULER</h1>
           <p class="game-subtitle">MASTER THE FROZEN CHANNELS</p>
+          <div id="menu-progress-pill" class="menu-progress-pill" data-completed="false">
+            <span class="notice-dot" aria-hidden="true"></span>
+            <span id="menu-progress-text" class="tabular-nums">Expedition Ready · 1 / 5 Channels Open</span>
+          </div>
         </div>
 
         <nav class="menu-actions" aria-label="Primary Game Navigation">
@@ -102,7 +107,7 @@
         <footer class="menu-footer">
           <span class="footer-meta">5 Arctic Channels</span>
           <span class="footer-dot" aria-hidden="true">•</span>
-          <span class="footer-meta">Phase 18 · Tested &amp; Optimized</span>
+          <span class="footer-meta">Arctic Edition · v1.0</span>
         </footer>
       </section>
     </main>
@@ -429,6 +434,9 @@
           </svg>
         </div>
         <p class="results-rating-label" id="complete-rating-label">2 / 3 Stars · Helmsman</p>
+        <div class="results-achievement-row">
+          <span class="achievement-pill" id="complete-achievement-pill">Channel Pioneer</span>
+        </div>
 
         <div id="complete-victory-banner" class="victory-banner" hidden>
           <p class="victory-banner-title">Arctic Expedition Complete</p>
@@ -622,6 +630,14 @@
               <option value="light">Light</option>
               <option value="off">Off</option>
             </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="setting-reduced-motion" class="setting-label">Reduced Motion</label>
+              <p class="setting-desc">Minimize interface transitions and particle density</p>
+            </div>
+            <input id="setting-reduced-motion" type="checkbox" class="toggle-switch" />
           </div>
         </div>
 

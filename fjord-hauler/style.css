@@ -16,7 +16,7 @@
   --glacier-blue: #79cfe5;
   --ice-white: #eaf8fc;
   --silver: #b7cad6;
-  --silver-muted: #829cad;
+  --silver-muted: #9bb2c2;
 
   --panel-bg: rgba(7, 24, 39, 0.72);
   --panel-bg-strong: rgba(7, 24, 39, 0.86);
@@ -2672,4 +2672,93 @@ kbd {
   .wide-panel {
     padding: 16px 18px;
   }
+}
+
+/* ==========================================================================
+   Phase 19: Final UI Polish, Menu Progress, Achievements & Focus Access
+   ========================================================================== */
+
+.menu-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(121, 207, 229, 0.1);
+  border: 1px solid rgba(121, 207, 229, 0.28);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ice-white);
+}
+
+.menu-progress-pill[data-completed="true"] {
+  background: rgba(94, 228, 207, 0.14);
+  border-color: rgba(94, 228, 207, 0.45);
+  color: #9af5e3;
+}
+
+.results-achievement-row {
+  display: flex;
+  justify-content: center;
+  margin: -6px 0 14px;
+}
+
+.achievement-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, rgba(121, 207, 229, 0.16), rgba(94, 228, 207, 0.16));
+  border: 1px solid rgba(121, 207, 229, 0.36);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #bceef8;
+}
+
+.channel-transition-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(121, 207, 229, 0.22), rgba(4, 16, 27, 0.55));
+}
+
+.channel-transition-veil.is-flashing {
+  animation: channelLaunchVeil 380ms var(--ease-out) both;
+}
+
+@keyframes channelLaunchVeil {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.btn:focus-visible,
+.icon-pill-btn:focus-visible,
+.icon-close-btn:focus-visible,
+.toggle-switch:focus-visible,
+.range-slider:focus-visible,
+.select-input:focus-visible,
+.helm-btn:focus-visible {
+  outline: 2px solid #8bf0df;
+  outline-offset: 2px;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

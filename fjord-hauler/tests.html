@@ -176,6 +176,9 @@
         engine.resetProgress();
         assert(engine.isLevelUnlocked(2) === false && engine.isGameCompleted() === false && engine.getProgress().completedLevelIds.length === 0, 'resetProgress clears campaign progress cleanly');
 
+        engine.updateSettings({ reducedMotion: true });
+        assert(engine.getSettings().reducedMotion === true && engine.renderer.reducedMotion === true && engine.loadSaveData().settings.reducedMotion === true, 'Phase 19: reducedMotion preference updates renderer and persists cleanly');
+
         engine.stop();
         assert(engine._started === false && engine.rafId === null, 'engine.stop() cancels animation loop and listeners cleanly');
       } catch (err) {

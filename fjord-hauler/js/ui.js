@@ -214,6 +214,9 @@
       };
 
       this.dom = {
+        menuProgressPill: document.getElementById('menu-progress-pill'),
+        menuProgressText: document.getElementById('menu-progress-text'),
+        transitionVeil: document.getElementById('channel-transition-veil'),
         levelSelectBtn: document.getElementById('btn-level-select'),
         levelSelectBadge: document.getElementById('level-select-badge'),
         levelCardsGrid: document.getElementById('level-cards-grid'),
@@ -240,6 +243,7 @@
         completeSubtitle: document.getElementById('complete-subtitle'),
         completeStars: document.getElementById('complete-stars'),
         completeRatingLabel: document.getElementById('complete-rating-label'),
+        completeAchievementPill: document.getElementById('complete-achievement-pill'),
         completeVictoryBanner: document.getElementById('complete-victory-banner'),
         completeTotalScore: document.getElementById('complete-total-score'),
         completeTotalStars: document.getElementById('complete-total-stars'),
@@ -309,6 +313,7 @@
         settingSfxVolume: document.getElementById('setting-sfx-volume'),
         settingSfxValue: document.getElementById('setting-sfx-value'),
         settingSnowDensity: document.getElementById('setting-snow-density'),
+        settingReducedMotion: document.getElementById('setting-reduced-motion'),
       };
     }
 
@@ -584,6 +589,13 @@
           this.engine.audio.playSfx('click');
         });
       }
+
+      if (this.dom.settingReducedMotion) {
+        this.dom.settingReducedMotion.addEventListener('change', (e) => {
+          this.engine.updateSettings({ reducedMotion: e.target.checked });
+          this.engine.audio.playSfx('click');
+        });
+      }
     }
 
     bindKeyboardShortcuts() {
@@ -626,7 +638,12 @@
     }
 
     bindEngineEvents() {
-      this.engine.on('stateChange', ({ next, level, navigationOrigin, completion, failure, gameOverReason }) => {
+      this.engine.on('stateChange', ({ prev, next, level, navigationOrigin, completion, failure, gameOverReason }) => {
+        if (next === GAME_STATES.PLAYING && prev === GAME_STATES.READY && this.dom.transitionVeil) {
+          this.dom.transitionVeil.classList.remove('is-flashing');
+          void this.dom.transitionVeil.offsetWidth;
+          this.dom.transitionVeil.classList.add('is-flashing');
+        }
         this.syncScreenState(next, level, navigationOrigin, completion, gameOverReason, failure);
       });
 
@@ -1000,6 +1017,20 @@
       if (this.dom.completeRatingLabel) {
         const rankTitles = { 1: 'Safe Berth', 2: 'Helmsman', 3: 'Master Mariner' };
         this.dom.completeRatingLabel.textContent = `${stars} / 3 Stars · ${rankTitles[stars] || 'Cleared'}`;
+      }
+
+      if (this.dom.completeAchievementPill) {
+        let badgeText = 'Channel Pioneer';
+        if (isFinalVictory) {
+          badgeText = 'Grand Arctic Skipper';
+        } else if (stars === 3) {
+          badgeText = 'Perfect 3★ Master';
+        } else if (highestCombo >= 3) {
+          badgeText = 'Combo Captain';
+        } else if (isNewBest) {
+          badgeText = 'New Record Run';
+        }
+        this.dom.completeAchievementPill.textContent = badgeText;
       }
 
       if (this.dom.completeVictoryBanner) {
@@ -1387,6 +1418,8 @@
       const gameCompleted = Boolean(progress.gameCompleted);
 
       const {
+        menuProgressPill,
+        menuProgressText,
         levelSelectBtn,
         levelSelectBadge,
         levelProgressText,
@@ -1394,6 +1427,17 @@
         levelProgressBar,
         expeditionCompleteBadge,
       } = this.dom;
+
+      if (menuProgressPill && menuProgressText) {
+        menuProgressPill.setAttribute('data-completed', String(gameCompleted));
+        if (gameCompleted) {
+          menuProgressText.textContent = `Expedition Complete · ${progress.totalStars}/${progress.maxStars || total * 3} ★ · ${formatScore(progress.totalScore)} pts`;
+        } else if (completedCount > 0) {
+          menuProgressText.textContent = `Saved Progress · ${completedCount}/${total} Cleared · ${formatScore(progress.totalScore)} pts`;
+        } else {
+          menuProgressText.textContent = `Expedition Ready · ${unlockedCount}/${total} Channels Open`;
+        }
+      }
 
       if (levelSelectBtn && levelSelectBadge) {
         levelSelectBtn.classList.remove('btn-locked');
@@ -1484,6 +1528,14 @@
 
       if (this.dom.settingSnowDensity) {
         this.dom.settingSnowDensity.value = settings.snowDensity;
+      }
+
+      const reduced = Boolean(settings.reducedMotion);
+      if (this.dom.settingReducedMotion) {
+        this.dom.settingReducedMotion.checked = reduced;
+      }
+      if (this.appShell) {
+        this.appShell.setAttribute('data-reduced-motion', String(reduced));
       }
     }
 

@@ -79,7 +79,7 @@
       this.currentManager.loadLevel(this.getSelectedLevel());
       this.renderer = new ArcticSceneRenderer(canvas);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
-      this.renderer.setReducedMotion(this.prefersReducedMotion());
+      this.renderer.setReducedMotion(Boolean(this.saveData.settings.reducedMotion));
       this.renderer.setLevel(this.getSelectedLevel());
       this.modalOpen = false;
       this.wasHauling = false;
@@ -125,6 +125,7 @@
           ambientVolume: CONFIG.audio.defaultAmbientVolume,
           sfxVolume: CONFIG.audio.defaultSfxVolume,
           snowDensity: this.prefersReducedMotion() ? 'light' : 'full',
+          reducedMotion: this.prefersReducedMotion(),
         },
       };
 
@@ -225,6 +226,10 @@
                 ? clamp(Number(rawSettings.sfxVolume), 0, 1)
                 : defaults.settings.sfxVolume,
             snowDensity: validSnow,
+            reducedMotion:
+              typeof rawSettings.reducedMotion === 'boolean'
+                ? rawSettings.reducedMotion
+                : defaults.settings.reducedMotion,
           },
         };
       } catch (_err) {
@@ -1156,11 +1161,13 @@
       this.saveData.settings = merged;
       this.audio.syncVolumes(this.saveData.settings);
       this.renderer.setSnowDensity(this.saveData.settings.snowDensity);
+      this.renderer.setReducedMotion(Boolean(this.saveData.settings.reducedMotion));
       this.persistSaveData();
       this.emit('settingsChange', this.getSettings());
     }
 
     resetSettingsToDefaults() {
+      const reduced = this.prefersReducedMotion();
       this.updateSettings({
         enabled: CONFIG.audio.enabledByDefault,
         musicEnabled: CONFIG.audio.musicEnabledByDefault,
@@ -1169,7 +1176,8 @@
         musicVolume: CONFIG.audio.defaultMusicVolume,
         ambientVolume: CONFIG.audio.defaultAmbientVolume,
         sfxVolume: CONFIG.audio.defaultSfxVolume,
-        snowDensity: this.prefersReducedMotion() ? 'light' : 'full',
+        snowDensity: reduced ? 'light' : 'full',
+        reducedMotion: reduced,
       });
     }
 
