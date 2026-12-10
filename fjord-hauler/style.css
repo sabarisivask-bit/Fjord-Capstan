@@ -2527,8 +2527,7 @@ kbd {
    Phase 17: Ultra-Compact Portrait (360px), Tablet & Mobile Landscape Layouts
    ========================================================================== */
 
-.ui-screen > .glass-panel,
-.ui-modal-backdrop > .modal-panel {
+:where(.ui-screen > .glass-panel, .ui-modal-backdrop > .modal-panel) {
   max-width: calc(100vw - 20px);
 }
 
