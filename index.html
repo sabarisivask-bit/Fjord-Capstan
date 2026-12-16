@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071522">
+  <title>FJORD HAULER — The Last Current</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Fjord Hauler home"><span class="brand-mark">FH</span><span>FJORD <b>HAULER</b><small>THE LAST CURRENT</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span> ARCTIC EXPEDITION <span class="meta-divider">/</span> <span id="bestScore">BEST 00000</span></div>
+      <button class="icon-btn" id="soundBtn" aria-label="Toggle sound">♫</button>
+    </header>
+
+    <section class="game-frame">
+      <div class="scene-head">
+        <div><span class="eyebrow">NORTHERN SHIPPING ROUTE</span><h1 id="screenTitle">THE FROZEN PASSAGE</h1></div>
+        <div class="mission-tag"><span class="tag-icon">✦</span><span><b id="missionName">FIRST HAUL</b><small id="missionSub">CADET ROUTE · 1 / 5</small></span></div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="gameCanvas" width="1100" height="600" aria-label="Fjord Hauler game scene"></canvas>
+        <div class="hud" id="hud">
+          <div class="hud-left">
+            <div class="hud-card"><small>HAUL DISTANCE</small><strong id="distance">000 <i>m</i></strong><div class="meter"><span id="distanceFill"></span></div></div>
+            <div class="hud-card compact"><small>CHAIN COMBO</small><strong id="combo">x0</strong><em id="comboLabel">BUILD YOUR RHYTHM</em></div>
+          </div>
+          <div class="hud-right">
+            <div class="timer-card"><small>TIME REMAINING</small><strong id="timer">60.0</strong><div class="timer-track"><span id="timerFill"></span></div></div>
+            <div class="hud-card compact score-card"><small>HAUL SCORE</small><strong id="score">000000</strong></div>
+          </div>
+          <div class="center-callout" id="callout"></div>
+          <div class="controls-hint"><span class="key">A</span><span class="key">D</span> ALTERNATE PULLS <span class="hint-sep">·</span> <span class="key">↑</span><span class="key">↓</span> STEER</div>
+          <div class="mobile-controls">
+            <button id="steerUp" aria-label="Steer up">▲</button>
+            <button id="pullLeft" aria-label="Pull left">PULL ◀</button>
+            <button id="pullRight" aria-label="Pull right">PULL ▶</button>
+            <button id="steerDown" aria-label="Steer down">▼</button>
+          </div>
+          <button class="pause-btn" id="pauseBtn" aria-label="Pause">Ⅱ</button>
+        </div>
+
+        <div class="screen-layer" id="startLayer">
+          <div class="start-panel">
+            <div class="crest">❄</div>
+            <p class="eyebrow">A TEST OF TIMING & TIDE</p>
+            <h2>HAUL THE<br><span>IMPOSSIBLE.</span></h2>
+            <p class="intro">Work the glacier-floe capstans. Keep the chain rhythm clean, fight the current, and guide your barge through a channel that never stays still.</p>
+            <div class="feature-row"><span>⛓ CHAIN RHYTHM</span><span>🌊 SHIFTING TIDES</span><span>🧊 CALVING ICE</span></div>
+            <button class="primary-btn" id="startBtn">START EXPEDITION <span>→</span></button>
+            <button class="text-btn" id="howBtn">HOW TO PLAY</button>
+          </div>
+          <div class="side-stats"><span>01 — 05</span><b>FROZEN<br>PASSAGE</b><small>THE FIRST HAUL</small></div>
+        </div>
+
+        <div class="screen-layer hidden" id="pauseLayer">
+          <div class="modal-panel"><p class="eyebrow">EXPEDITION ON HOLD</p><h2>PAUSED</h2><p>The current is still moving out there.</p><button class="primary-btn" id="resumeBtn">RESUME HAUL <span>→</span></button><button class="text-btn" id="restartBtn">RESTART CHANNEL</button><button class="text-btn" id="quitBtn">RETURN TO DOCK</button></div>
+        </div>
+        <div class="screen-layer hidden" id="resultLayer">
+          <div class="modal-panel result-panel"><p class="eyebrow" id="resultEyebrow">CHANNEL REPORT</p><h2 id="resultTitle">HAUL COMPLETE</h2><p id="resultText">The barge reached safe water.</p><div class="result-stats"><div><small>FINAL SCORE</small><b id="finalScore">000000</b></div><div><small>BEST COMBO</small><b id="finalCombo">x0</b></div><div><small>HAUL DISTANCE</small><b id="finalDistance">000m</b></div></div><div class="stars" id="stars">✦ ✦ ✦</div><button class="primary-btn" id="nextBtn">NEXT CHANNEL <span>→</span></button><button class="text-btn" id="againBtn">REPLAY CHANNEL</button></div>
+        </div>
+        <div class="screen-layer hidden" id="howLayer">
+          <div class="modal-panel how-panel"><p class="eyebrow">FIELD MANUAL / 01</p><h2>MASTER THE<br><span>CAPSTAN.</span></h2><div class="how-grid"><div><b>01 / PULL</b><p>Alternate <strong>A</strong> and <strong>D</strong> (or the on-screen pull buttons). Watch the chain indicator and hit the rhythm window.</p></div><div><b>02 / STEER</b><p>Use <strong>↑</strong> and <strong>↓</strong> to move your barge between ice floes. Collisions cost time and haul speed.</p></div><div><b>03 / COMBO</b><p>Clean alternating pulls build your combo. Every clean pass adds precious seconds to the countdown.</p></div><div><b>04 / SURVIVE</b><p>Follow the channel markers, avoid calving icebergs, and reach the harbour before time runs out.</p></div></div><button class="primary-btn" id="closeHowBtn">UNDERSTOOD <span>→</span></button></div>
+        </div>
+      </div>
+      <footer class="game-footer"><span>FJORD HAULER <b>///</b> CAPSTAN OPERATIONS</span><span>KEEP THE CHAINS TIGHT. KEEP THE BARGE MOVING.</span><span id="levelFooter">CHANNEL 01 / 05</span></footer>
+    </section>
+    <div class="below-note"><span>✦</span> Every clean pull extends your time. Every mistake feeds the current.</div>
+  </main>
+  <script src="js/config.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
